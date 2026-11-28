@@ -7,9 +7,10 @@ import { uid } from "../lib/id";
 import { today } from "../lib/dates";
 import { createDefaultData } from "../lib/defaults";
 import type { AppData } from "../types";
+import { supabase } from "../lib/supabase";
 
 export default function Settings() {
-  const { data, update, replaceAll } = useStore();
+  const { data, update, replaceAll, status } = useStore();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const exportBackup = () => {
@@ -77,6 +78,16 @@ export default function Settings() {
               {data.subjects.filter((s) => s.trackId === track.id).map((s) => <SubjectEditor key={s.id} id={s.id} />)}
             </div>
           ))}
+        </Panel>
+
+        <Panel title="Account">
+          <div className="row between">
+            <span className="small muted">Your data is stored in your private Supabase cloud and syncs between devices.</span>
+            <button className="btn" onClick={async () => {
+              if (status !== "saved" && !confirm("Some changes have not been uploaded yet. Log out anyway?")) return;
+              await supabase.auth.signOut();
+            }}>Log out</button>
+          </div>
         </Panel>
 
         <Panel title="Backup">

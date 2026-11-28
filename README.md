@@ -24,5 +24,6 @@ npm run build    # makes the installable production version in dist/
 
 ## Status
 
-- v1 screens: done. Data is stored in this browser only.
-- Next: Supabase (cloud storage, sync between laptop and phone), then hosting.
+- v1 screens: done.
+- Cloud sync via Supabase: login, data in `app_state`, files in the private `materials` bucket. Works offline and syncs when back online.
+- Hosted on GitHub Pages; every push to main redeploys automatically.

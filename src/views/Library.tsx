@@ -178,6 +178,8 @@ function AddMaterial({ onDone }: { onDone: () => void }) {
         update((d) => { d.materials.push(...created); });
         onDone();
       }
+    } catch (err) {
+      alert(`${(err as Error).message}\n\nCheck your internet connection and try again.`);
     } finally {
       setBusy(false);
     }

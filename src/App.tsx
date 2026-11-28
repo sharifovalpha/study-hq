@@ -31,7 +31,7 @@ function readHash(): PageId {
 
 export default function App() {
   const [page, setPage] = useState<PageId>(readHash);
-  const { saving, backend } = useStore();
+  const { status, backend } = useStore();
 
   useEffect(() => {
     const onHash = () => setPage(readHash());
@@ -59,7 +59,9 @@ export default function App() {
           </button>
         ))}
         <div className="spacer" />
-        <div className="save-state">{saving ? "Saving…" : `Saved · ${backend.name}`}</div>
+        <div className="save-state" style={{ color: status === "offline" ? "var(--warn)" : undefined }}>
+          {status === "saving" ? "Saving…" : status === "offline" ? "Offline · will sync when back online" : `Saved · ${backend.name}`}
+        </div>
       </nav>
       <main>
         <View go={go} />

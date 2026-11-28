@@ -14,6 +14,8 @@ export interface Backend {
   /** A URL the browser can open to view/download the file. */
   getFileUrl(key: string): Promise<string | null>;
   deleteFile(key: string): Promise<void>;
+  /** Optional: keep an instant local copy (used by the cloud backend for offline use). */
+  cache?(data: AppData): void;
 }
 
 // --- Browser backend --------------------------------------------------------
@@ -41,6 +43,11 @@ async function withStore<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) =>
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+}
+
+/** Reads an uploaded file from this browser's storage (used to move files to the cloud). */
+export async function getBrowserFile(key: string): Promise<Blob | undefined> {
+  return withStore<Blob | undefined>("readonly", (s) => s.get(key));
 }
 
 export const browserBackend: Backend = {

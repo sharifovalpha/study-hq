@@ -25,6 +25,8 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 h1 { font-size: 1.5rem; }
 h2 { font-size: 1.1rem; }
 h3 { font-size: 0.95rem; }
+.login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.login form { width: 100%; max-width: 360px; gap: 14px; }
 .loading { display: grid; place-items: center; height: 100vh; color: var(--muted); }
 
 /* ---------- Layout: sidebar on desktop, bottom bar on phones ---------- */
