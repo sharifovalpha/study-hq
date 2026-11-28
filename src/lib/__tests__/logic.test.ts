@@ -25,6 +25,18 @@ describe("scoring", () => {
   });
 });
 
+describe("fair start", () => {
+  it("does not punish days before the start date or unrated topics", () => {
+    const data = createDefaultData();
+    data.settings.startDate = "2026-11-28";
+    const calc = data.subjects.find((s) => s.name === "Calculus")!;
+    data.sessions.push({ id: "s", subjectId: calc.id, date: "2026-11-28", minutes: 60 });
+    const s = scoreMonth(data, "2026-11", "2026-11-28").tracks.flatMap((t) => t.subjects).find((x) => x.subject.id === calc.id)!;
+    expect(s.parts.mastery).toBeNull();
+    expect(s.parts.consistency).toBe(100); // 1 h on day one beats 5 h/week ÷ 7
+  });
+});
+
 describe("rivals", () => {
   it("learning slows down near the top", () => {
     expect(step(90, 1) - 90).toBeLessThan(step(30, 1) - 30);

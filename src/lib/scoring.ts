@@ -88,7 +88,8 @@ export function masteryOn(topic: Topic, date: string): number {
 }
 
 export function scoreMonth(data: AppData, month: string, now: string = today()): MonthCard {
-  const from = monthStart(month);
+  // Never score days before you started using the app.
+  const from = monthStart(month) > data.settings.startDate ? monthStart(month) : data.settings.startDate;
   // For the current month we only score up to today, so you are not
   // penalised for days that have not happened yet.
   const to = monthEnd(month) < now ? monthEnd(month) : now;
@@ -110,7 +111,9 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
 
     // Unstarted topics count as 0, so this also measures how much of the subject you cover.
     const masteries = topics.map((t) => masteryOn(t, to));
-    const mastery = topics.length === 0 ? null : (masteries.reduce((a, b) => a + b, 0) / topics.length) * 20;
+    // Until you rate at least one topic in this subject, mastery is "no data" rather than 0.
+    const rated = topics.some((t) => t.masteryLog.some((e) => e.date <= to));
+    const mastery = !rated ? null : (masteries.reduce((a, b) => a + b, 0) / topics.length) * 20;
 
     const targetHours = (subject.weeklyTargetHours * daysCounted) / 7;
     const consistency = targetHours <= 0 ? null : Math.min(1, hours / targetHours) * 100;
