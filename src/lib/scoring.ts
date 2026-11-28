@@ -97,7 +97,9 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
   // so you are not punished for days before that. (Results, mastery and
   // deadlines you log for earlier dates still count normally.)
   const expectFrom = from > data.settings.startDate ? from : data.settings.startDate;
-  const daysCounted = Math.max(1, daysBetween(expectFrom, to) + 1);
+  // Today is not over yet: its study counts as soon as you log it, but today
+  // is only *expected* once it has finished.
+  const expectedDays = daysBetween(expectFrom, to) + (to === now ? 0 : 1);
 
   const subjectScores: SubjectScore[] = data.subjects.map((subject) => {
     const tests = data.tests.filter((t) => t.subjectId === subject.id && inMonth(t.date));
@@ -118,8 +120,11 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     const rated = topics.some((t) => t.masteryLog.some((e) => e.date <= to));
     const mastery = !rated ? null : (masteries.reduce((a, b) => a + b, 0) / topics.length) * 20;
 
-    const targetHours = (subject.weeklyTargetHours * daysCounted) / 7;
-    const consistency = targetHours <= 0 ? null : Math.min(1, hours / targetHours) * 100;
+    const targetHours = (subject.weeklyTargetHours * Math.max(0, expectedDays)) / 7;
+    let consistency: number | null;
+    if (subject.weeklyTargetHours <= 0) consistency = null;
+    else if (targetHours <= 0) consistency = hours > 0 ? 100 : null; // first day: nothing expected yet
+    else consistency = Math.min(1, hours / targetHours) * 100;
 
     const onTime = deadlines.filter((d) => d.doneAt && d.doneAt <= d.dueDate).length;
     const deadlineScore = deadlines.length === 0 ? null : (onTime / deadlines.length) * 100;

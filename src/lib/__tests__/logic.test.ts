@@ -37,6 +37,14 @@ describe("fair start", () => {
   });
 });
 
+describe("unfinished today", () => {
+  it("has no rating on day one before any study", () => {
+    const data = createDefaultData();
+    data.settings.startDate = "2026-11-28";
+    expect(scoreMonth(data, "2026-11", "2026-11-28").overall).toBeNull();
+  });
+});
+
 describe("rivals", () => {
   it("learning slows down near the top", () => {
     expect(step(90, 1) - 90).toBeLessThan(step(30, 1) - 30);
