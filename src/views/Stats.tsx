@@ -1,0 +1,100 @@
+// Stats: how your time and results are trending.
+
+import { useMemo } from "react";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useStore } from "../store/StoreContext";
+import { PageHead, Panel, ProgressBar } from "../components/ui";
+import { addDays, monthEnd, monthKey, monthStart, niceDate, today } from "../lib/dates";
+import { formatHours, hoursBetween, streak, weeklyHoursByTrack } from "../lib/stats";
+
+const tooltipStyle = { background: "#131c31", border: "1px solid #26324d", borderRadius: 10 };
+
+export default function Stats() {
+  const { data } = useStore();
+  const weekly = useMemo(() => weeklyHoursByTrack(data, 8), [data]);
+  const m = monthKey(today());
+
+  const last7 = hoursBetween(data, addDays(today(), -6), today());
+  const thisMonth = hoursBetween(data, monthStart(m), monthEnd(m));
+  const due = data.deadlines.filter((d) => d.dueDate < today() || d.doneAt);
+  const onTime = due.filter((d) => d.doneAt && d.doneAt <= d.dueDate).length;
+
+  // Test % over time, one line per subject that has tests.
+  const testSubjects = data.subjects.filter((s) => data.tests.some((t) => t.subjectId === s.id));
+  const testRows = useMemo(() => {
+    const sorted = [...data.tests].sort((a, b) => a.date.localeCompare(b.date));
+    return sorted.map((t) => ({ date: t.date, [t.subjectId]: Math.round((t.score / t.maxScore) * 100) }));
+  }, [data.tests]);
+  const colorOf = (subjectId: string) =>
+    data.tracks.find((t) => t.id === data.subjects.find((s) => s.id === subjectId)?.trackId)?.color ?? "#64748b";
+  // Each subject gets its own line colour, so subjects in the same track can be told apart.
+  const LINE_COLORS = ["#38bdf8", "#f472b6", "#facc15", "#34d399", "#a78bfa", "#fb923c", "#f87171", "#2dd4bf"];
+  const lineColor = (subjectId: string) => LINE_COLORS[Math.max(0, testSubjects.findIndex((s) => s.id === subjectId)) % LINE_COLORS.length];
+
+  // Hours per subject this month vs target.
+  const daysSoFar = Number(today().slice(8, 10));
+  const bySubject = data.subjects
+    .map((s) => ({ s, hours: hoursBetween(data, monthStart(m), today(), s.id), target: (s.weeklyTargetHours * daysSoFar) / 7 }))
+    .filter((x) => x.target > 0 || x.hours > 0);
+
+  return (
+    <>
+      <PageHead title="Stats" subtitle="Your development, in numbers" />
+      <div className="grid three" style={{ marginBottom: 16 }}>
+        <Panel><div className="stat"><div className="value">{formatHours(last7)}</div><div className="label">Last 7 days</div></div></Panel>
+        <Panel><div className="stat"><div className="value">{formatHours(thisMonth)}</div><div className="label">This month</div></div></Panel>
+        <Panel><div className="stat"><div className="value">{streak(data)} 🔥</div><div className="label">Day streak</div></div></Panel>
+        <Panel><div className="stat"><div className="value">{due.length ? `${Math.round((onTime / due.length) * 100)}%` : "–"}</div><div className="label">Deadlines on time ({onTime}/{due.length})</div></div></Panel>
+      </div>
+
+      <div className="stack" style={{ gap: 16 }}>
+        <Panel title="Hours per week, by track">
+          <div style={{ width: "100%", height: 260 }}>
+            <ResponsiveContainer>
+              <BarChart data={weekly} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid stroke="#26324d" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="week" tickFormatter={(w) => niceDate(String(w))} stroke="#8b96ad" fontSize={12} />
+                <YAxis stroke="#8b96ad" fontSize={12} />
+                <Tooltip contentStyle={tooltipStyle} labelFormatter={(w) => `Week of ${niceDate(String(w))}`} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                {data.tracks.map((t) => <Bar key={t.id} dataKey={t.name} stackId="a" fill={t.color} />)}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
+
+        <div className="grid two">
+          <Panel title="This month vs target">
+            {bySubject.map(({ s, hours, target }) => (
+              <div key={s.id} style={{ marginBottom: 10 }}>
+                <div className="row between small"><span>{s.name}</span><span className="muted">{formatHours(hours)} / {formatHours(target)}</span></div>
+                <ProgressBar value={target ? hours / target : 1} color={colorOf(s.id)} />
+              </div>
+            ))}
+          </Panel>
+          <Panel title="Test results over time">
+            {testRows.length === 0 ? (
+              <div className="empty">Log test results to see your trend.</div>
+            ) : (
+              <div style={{ width: "100%", height: 240 }}>
+                <ResponsiveContainer>
+                  <LineChart data={testRows} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid stroke="#26324d" strokeDasharray="3 3" />
+                    <XAxis dataKey="date" tickFormatter={niceDate} stroke="#8b96ad" fontSize={12} />
+                    <YAxis domain={[0, 100]} stroke="#8b96ad" fontSize={12} />
+                    <Tooltip contentStyle={tooltipStyle} labelFormatter={(d) => niceDate(String(d))}
+                      formatter={(v: number, name: string) => [`${v}%`, name]} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    {testSubjects.map((s) => (
+                      <Line key={s.id} dataKey={s.id} name={s.name} stroke={lineColor(s.id)} fill={lineColor(s.id)} connectNulls dot isAnimationActive={false} />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}

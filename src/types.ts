@@ -1,0 +1,124 @@
+// ---------------------------------------------------------------------------
+// Data model. Everything the app knows lives in one AppData object, which is
+// saved as a whole (in the browser now, in Supabase later).
+// Dates are stored as "YYYY-MM-DD" strings so they are easy to compare.
+// ---------------------------------------------------------------------------
+
+export type ID = string;
+
+/** A big area of your life, e.g. "University" or "Lunabotics". */
+export interface Track {
+  id: ID;
+  name: string;
+  color: string;
+  /** How much this track counts toward your Overall rating (relative). */
+  weight: number;
+}
+
+/** A subject inside a track, e.g. "Calculus" inside "University". */
+export interface Subject {
+  id: ID;
+  trackId: ID;
+  name: string;
+  /** Hours per week you intend to spend. Used for the Consistency score. */
+  weeklyTargetHours: number;
+}
+
+/** A topic inside a subject, e.g. "Eigenvalues". mastery is 0–5. */
+export interface Topic {
+  id: ID;
+  subjectId: ID;
+  name: string;
+  /** Current mastery, 0 (not started) to 5 (could teach it). */
+  mastery: number;
+  /** Every change to mastery, so past months can be scored fairly. */
+  masteryLog: { date: string; value: number }[];
+}
+
+export type MaterialKind = "link" | "youtube" | "file";
+
+export interface Material {
+  id: ID;
+  subjectId: ID;
+  topicId?: ID;
+  kind: MaterialKind;
+  title: string;
+  url?: string;
+  /** For uploaded files: key of the file in file storage. */
+  fileKey?: string;
+  fileName?: string;
+  fileSize?: number;
+  fileType?: string;
+  note?: string;
+  createdAt: string;
+}
+
+/** A deadline / task with a due date. */
+export interface Deadline {
+  id: ID;
+  title: string;
+  subjectId?: ID;
+  dueDate: string;
+  estimatedHours: number;
+  doneAt?: string;
+}
+
+export type GoalMetric = "hours" | "score" | "mastery";
+
+/** A measurable goal, e.g. "20 hours of Calculus by 31 Dec". */
+export interface Goal {
+  id: ID;
+  title: string;
+  subjectId?: ID;
+  metric: GoalMetric;
+  /** hours: total hours. score: average test %. mastery: average topic mastery 0–5. */
+  target: number;
+  startDate: string;
+  deadline: string;
+}
+
+/** One block of study you actually did. */
+export interface StudySession {
+  id: ID;
+  subjectId: ID;
+  topicId?: ID;
+  date: string;
+  minutes: number;
+  note?: string;
+}
+
+/** A practice test, quiz or real exam result. */
+export interface TestResult {
+  id: ID;
+  subjectId: ID;
+  topicId?: ID;
+  title: string;
+  date: string;
+  score: number;
+  maxScore: number;
+}
+
+/** Free study hours per weekday. Index 0 = Monday … 6 = Sunday. */
+export type WeeklyAvailability = [number, number, number, number, number, number, number];
+
+export interface Settings {
+  /** Name printed on your player card. */
+  playerName: string;
+  /** The day you started using the app; rivals start racing from here. */
+  startDate: string;
+  availability: WeeklyAvailability;
+}
+
+export interface AppData {
+  version: 1;
+  updatedAt: string;
+  settings: Settings;
+  tracks: Track[];
+  subjects: Subject[];
+  topics: Topic[];
+  materials: Material[];
+  deadlines: Deadline[];
+  goals: Goal[];
+  sessions: StudySession[];
+  tests: TestResult[];
+}
