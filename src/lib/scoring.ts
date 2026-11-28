@@ -88,13 +88,16 @@ export function masteryOn(topic: Topic, date: string): number {
 }
 
 export function scoreMonth(data: AppData, month: string, now: string = today()): MonthCard {
-  // Never score days before you started using the app.
-  const from = monthStart(month) > data.settings.startDate ? monthStart(month) : data.settings.startDate;
+  const from = monthStart(month);
   // For the current month we only score up to today, so you are not
   // penalised for days that have not happened yet.
   const to = monthEnd(month) < now ? monthEnd(month) : now;
   const inMonth = (d: string) => d >= from && d <= to;
-  const daysCounted = Math.max(1, daysBetween(from, to) + 1);
+  // Consistency only expects study from the day you started using the app,
+  // so you are not punished for days before that. (Results, mastery and
+  // deadlines you log for earlier dates still count normally.)
+  const expectFrom = from > data.settings.startDate ? from : data.settings.startDate;
+  const daysCounted = Math.max(1, daysBetween(expectFrom, to) + 1);
 
   const subjectScores: SubjectScore[] = data.subjects.map((subject) => {
     const tests = data.tests.filter((t) => t.subjectId === subject.id && inMonth(t.date));
