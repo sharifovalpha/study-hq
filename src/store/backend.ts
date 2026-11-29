@@ -14,6 +14,8 @@ export interface Backend {
   /** A URL the browser can open to view/download the file. */
   getFileUrl(key: string): Promise<string | null>;
   deleteFile(key: string): Promise<void>;
+  /** The file's contents (used to show HTML pages inside the app). */
+  getFile(key: string): Promise<Blob | null>;
   /** Optional: keep an instant local copy (used by the cloud backend for offline use). */
   cache?(data: AppData): void;
 }
@@ -72,5 +74,8 @@ export const browserBackend: Backend = {
   },
   async deleteFile(key) {
     await withStore("readwrite", (s) => s.delete(key));
+  },
+  async getFile(key) {
+    return (await getBrowserFile(key)) ?? null;
   }
 };

@@ -8,6 +8,7 @@ import { subjectColor, subjectName, youtubeId } from "../lib/stats";
 import { uid } from "../lib/id";
 import { today } from "../lib/dates";
 import type { Material, MaterialKind } from "../types";
+import HtmlViewer, { isHtml } from "../components/HtmlViewer";
 
 const MAX_FILE_MB = 50;
 
@@ -17,6 +18,7 @@ export default function Library() {
   const [subjectFilter, setSubjectFilter] = useState("");
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<Material | null>(null);
 
   const shown = useMemo(() => {
     const q = search.toLowerCase();
@@ -32,6 +34,11 @@ export default function Library() {
   }, [data, trackFilter, subjectFilter, search]);
 
   const open = async (m: Material) => {
+    // HTML pages are shown inside the app in a safe "sandbox" (see HtmlViewer).
+    if (m.kind === "file" && m.fileKey && isHtml(m)) {
+      setViewing(m);
+      return;
+    }
     if (m.kind === "file" && m.fileKey) {
       // Open the tab immediately (browsers block tabs opened after a delay),
       // then point it at the file once it has loaded from storage.
@@ -64,6 +71,7 @@ export default function Library() {
       </PageHead>
 
       {adding && <AddMaterial onDone={() => setAdding(false)} />}
+      {viewing && <HtmlViewer material={viewing} onClose={() => setViewing(null)} />}
 
       <div className="tabs">
         <button className={trackFilter === "all" ? "active" : ""} onClick={() => { setTrackFilter("all"); setSubjectFilter(""); }}>
@@ -110,7 +118,7 @@ function MaterialCard({ m, onOpen, onDelete }: { m: Material; onOpen: () => void
   const [thumbFailed, setThumbFailed] = useState(false);
   const yt = m.kind === "youtube" && m.url ? youtubeId(m.url) : null;
   const topic = data.topics.find((t) => t.id === m.topicId);
-  const icon = m.kind === "file" ? (m.fileType?.includes("pdf") ? "📄" : m.fileType?.startsWith("video") ? "🎬" : m.fileType?.startsWith("image") ? "🖼️" : "📎") : "🔗";
+  const icon = m.kind === "file" ? (isHtml(m) ? "🌐" : m.fileType?.includes("pdf") ? "📄" : m.fileType?.startsWith("video") ? "🎬" : m.fileType?.startsWith("image") ? "🖼️" : "📎") : "🔗";
   return (
     <div className="material">
       <div className="thumb" onClick={onOpen} style={{ cursor: "pointer" }}>

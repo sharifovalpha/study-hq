@@ -128,6 +128,11 @@ form.form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .material .title { font-weight: 600; cursor: pointer; }
 .material .title:hover { color: var(--accent); }
 
+/* ---------- HTML viewer (full screen) ---------- */
+.viewer { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; }
+.viewer-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+.viewer iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
 /* ---------- Mastery dots ---------- */
 .mastery { display: flex; gap: 4px; }
 .mastery button { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; padding: 0; }

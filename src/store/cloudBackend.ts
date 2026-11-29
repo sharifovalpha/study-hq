@@ -79,6 +79,11 @@ export function createCloudBackend(userId: string): Backend {
       return error ? null : data.signedUrl;
     },
 
+    async getFile(key) {
+      const { data, error } = await supabase.storage.from(FILES_BUCKET).download(filePath(key));
+      return error ? null : data;
+    },
+
     async deleteFile(key) {
       await supabase.storage.from(FILES_BUCKET).remove([filePath(key)]);
     }
