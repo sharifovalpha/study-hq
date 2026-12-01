@@ -10,7 +10,7 @@ const outFile = 'output/steam_locomotive_1080x1920_60fps.mp4';
 const ff = [
   '-y', '-framerate', '60', '-i', 'output/frames/frame_%05d.png',
   ...(audio ? ['-i', audio] : []),
-  '-map', '0:v', ...(audio ? ['-map', '1:a', '-af', 'apad', '-c:a', 'aac', '-b:a', '192k'] : []),
+  '-map', '0:v', ...(audio ? ['-map', '1:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,apad', '-c:a', 'aac', '-b:a', '192k'] : []),
   '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-tune', 'animation', '-pix_fmt', 'yuv420p',
   '-r', '60', '-t', '40', '-movflags', '+faststart', outFile,
 ];
