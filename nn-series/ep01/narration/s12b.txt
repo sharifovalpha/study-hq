@@ -1,0 +1,1 @@
+Two times one is two. Eight times a half is four. Two plus four minus six is zero. And the sigmoid of zero is exactly one half. Student C sits right on the line, and the neuron genuinely can't decide.

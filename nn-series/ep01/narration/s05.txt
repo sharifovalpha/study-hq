@@ -1,0 +1,2 @@
+First, the inputs. We call hours studied x one, and hours slept x two.
+Not every clue matters equally, so each input gets a weight. That's a number saying how much the neuron cares about that clue. Hours studied gets weight w one, equal to one. Sleep gets w two, equal to a half. The neuron multiplies each input by its weight. A big weight makes a loud input, and a small weight makes a quiet one.

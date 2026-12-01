@@ -1,0 +1,2 @@
+Next, the neuron adds the weighted inputs together. Then it adds one more number, called the bias, b. Why? The bias sets how easy it is to impress this neuron. A very negative bias means the inputs have to work hard before the neuron says yes. Ours is minus six.
+Together, that gives one number we call z.

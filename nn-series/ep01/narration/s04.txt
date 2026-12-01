@@ -1,0 +1,1 @@
+Let's give our neuron a job. Will a student pass tomorrow's exam? We'll give it two clues: how many hours they studied, and how many hours they slept. These students are made up, but the maths you're about to see is exactly the maths inside real networks.

@@ -1,0 +1,1 @@
+When you ask ChatGPT a question, there's no rule book inside it. Nobody wrote down what a sentence is, or what a joke is. What's in there is a huge amount of one small calculation: multiply, add, decide. That's repeated billions of times. If you understand that one calculation, you've got the first brick of the whole building. So today, we build one.

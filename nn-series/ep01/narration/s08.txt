@@ -1,0 +1,3 @@
+But z can be any number: one and a half, minus forty, a thousand. We want an answer, so the last step is the activation function.
+The original idea was a hard switch: if z is above zero, output one, otherwise output zero. That works, but it's brutal. A tiny nudge to z can flip the answer completely.
+So instead we use a smooth version called the sigmoid. Here's where its shape comes from. When z is large, e to the minus z is almost zero, so the output is almost one. When z is very negative, e to the minus z is huge, so the output is almost zero. Right at z equals zero, you get exactly a half. So the sigmoid squeezes any number into the range from zero to one, and we can read the result as confidence. Smoothness will also matter a lot in episode four.

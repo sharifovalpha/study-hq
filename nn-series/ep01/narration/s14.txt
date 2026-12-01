@@ -1,0 +1,6 @@
+Our neuron has three numbers. Now give it neighbours. A layer of neurons, and then another layer feeding into the next. Each connection is one more weight, one more knob.
+In episode six, we'll build a network that reads handwritten digits. It has about a hundred thousand knobs.
+In 2012, a network called AlexNet learned to recognise objects in photos. It has about sixty million.
+And GPT-3, an ancestor of ChatGPT, has a hundred and seventy-five billion.
+Every one of those knobs does exactly what you just did by hand: multiply, add, decide.
+Next time, we connect them.

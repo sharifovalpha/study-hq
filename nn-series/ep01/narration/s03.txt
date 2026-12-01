@@ -1,0 +1,2 @@
+The idea is borrowed from your brain. A biological neuron collects signals from other cells through branches called dendrites. If the total signal is strong enough, the neuron fires, sending a pulse down its axon to the next cells. If it isn't strong enough, nothing happens.
+In 1943, Warren McCulloch and Walter Pitts turned that into maths. Their neuron is a cartoon: real neurons are far messier. But the cartoon turned out to be enough to build a lot of what we call AI today.

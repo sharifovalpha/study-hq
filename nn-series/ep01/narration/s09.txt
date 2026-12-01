@@ -1,0 +1,2 @@
+Back to Student A: z was one and a half, and the sigmoid of one and a half is about zero point eight two. That's an 82 percent "pass".
+Student B studied for one hour and slept for five. One, plus two and a half, minus six gives minus two and a half. The sigmoid of that is about zero point zero eight, so only 8 percent.

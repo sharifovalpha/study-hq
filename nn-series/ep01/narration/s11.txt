@@ -1,0 +1,2 @@
+Watch what happens when we change the numbers. Change the weights, and the line rotates. Change the bias, and the line slides. Our neuron is just three knobs: w one, w two and b. Every setting of those knobs draws a different line.
+We chose these values by hand. Learning, which is what a whole field of AI is named after, is the machine finding good knob settings for itself. That's where this series is heading.
