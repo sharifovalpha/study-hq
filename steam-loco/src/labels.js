@@ -149,3 +149,14 @@ export function drawCaptions(ctx, t) {
     }
   }
 }
+
+/** YouTube cover: big pixel-font title (lines = [[text, scale, color], ...]) centred around y. */
+export function drawCoverTitle(ctx, lines, y) {
+  let cy = y;
+  for (const [text, S, color] of lines) {
+    const w = textWidth(text, S), x = snap(540 - w / 2), O = Math.max(6, Math.round(S * 0.75));
+    for (let dx = -O; dx <= O; dx += O) for (let dy = -O; dy <= 2 * O; dy += O) drawText(ctx, text, x + dx, cy + dy, S, '#06080f');
+    drawText(ctx, text, x, cy, S, color);
+    cy += 7 * S + 2 * S + 18;
+  }
+}

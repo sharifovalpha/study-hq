@@ -9,7 +9,9 @@
     "stills": "node scripts/render.mjs --stills",
     "render": "node scripts/render.mjs",
     "encode": "node scripts/encode.mjs",
-    "sfx": "node scripts/sfx.mjs"
+    "sfx": "node scripts/sfx.mjs",
+    "cover": "node scripts/render.mjs --cover",
+    "srt": "node scripts/srt.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

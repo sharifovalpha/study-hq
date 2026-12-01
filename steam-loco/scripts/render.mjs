@@ -33,7 +33,14 @@ const video = await page.evaluate(() => window.__video);
 
 const save = (file, dataUrl) => fs.writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
 
-if (stills || times.length) {
+if (args.includes('--cover')) {
+  // Cover settings: frame time, title lines [text, pixel scale, colour], top of the title block.
+  const t = Number(opt('--t', 14.6));
+  const lines = [['HOW A STEAM', 12, '#ffffff'], ['ENGINE WORKS', 12, '#ffffff'], ['IN 40 SECONDS', 7, '#ffd36e']];
+  const png = await page.evaluate(([tt, l, y]) => window.__renderCover(tt, l, y), [t, lines, Number(opt('--y', 1330))]);
+  save(path.join(root, 'output', 'cover.png'), png);
+  console.log('cover → output/cover.png');
+} else if (stills || times.length) {
   const dir = path.join(root, 'output', 'stills');
   fs.mkdirSync(dir, { recursive: true });
   const list = times.length ? times : [0, 3, 9, 13.5, 16.8, 18.9, 21.2, 23.3, 27, 31, 33, 36.5, 39.98];
@@ -59,7 +66,7 @@ if (stills || times.length) {
 }
 await browser.close();
 await server.close();
-if (!stills && !times.length && !args.includes('--no-encode')) {
+if (!stills && !times.length && !args.includes('--cover') && !args.includes('--no-encode')) {
   const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'encode.mjs')], { stdio: 'inherit' });
   process.exit(r.status ?? 0);
 }

@@ -153,7 +153,7 @@ export function createStage() {
   const loco = createLocomotive(scene);
   const proj = new THREE.Vector3();
 
-  function renderAt(t, { hud = false, hudInfo = {} } = {}) {
+  function renderAt(t, { hud = false, hudInfo = {}, overlays = true } = {}) {
     const M = sample(t);
     scenery.update(M.dist);
     loco.update(t, M);
@@ -170,8 +170,7 @@ export function createStage() {
       loco.anchorWorld(name, proj).project(camera);
       anchors[name] = { x: (proj.x * 0.5 + 0.5) * VIDEO.width, y: (-proj.y * 0.5 + 0.5) * VIDEO.height };
     }
-    drawLabels(ctx, t, anchors);
-    drawCaptions(ctx, t);
+    if (overlays) { drawLabels(ctx, t, anchors); drawCaptions(ctx, t); }
     if (hud) drawHUD(ctx, t, hudInfo);
     return M;
   }
