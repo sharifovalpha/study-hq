@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Steam Locomotive · Voxel Short</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; background: #0b0f18; color: #d8e6ff; font: 14px system-ui, sans-serif; }
+    #wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; height: 100%; box-sizing: border-box; }
+    #stage canvas { height: calc(100vh - 110px); aspect-ratio: 9 / 16; image-rendering: pixelated; display: block; box-shadow: 0 0 0 1px #223; }
+    #bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 100%; }
+    #scrub { width: min(560px, 90vw); }
+    button { background: #1b2540; color: #fff; border: 1px solid #34456e; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+    #audio { opacity: 0.7; font-size: 12px; }
+    body.render #wrap { display: none; }
+    body.render canvas { display: none; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="stage"></div>
+    <div id="bar">
+      <button id="play">Play (Space)</button>
+      <input id="scrub" type="range" min="0" step="0.001" value="0" />
+      <span id="time">0.00 s</span>
+      <span id="beats">Beats:</span>
+      <button id="hud">HUD (H)</button>
+      <button id="loop">Loop: on (L)</button>
+    </div>
+    <div id="audio"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
