@@ -47,6 +47,7 @@ export const CUES = {
 
   // ---- Beat 5: payoff -----------------------------------------------------
   valveCylPeelClose: [31.4, 32.2], // close up before the pull-back
+  whistle:         [38.7, 39.85],  // steam whistle after "…mechanical loop."
 };
 
 // Mechanical labels. Each one is shown ONLY inside its window.

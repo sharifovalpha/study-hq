@@ -5,10 +5,11 @@
   "type": "module",
   "description": "40 s vertical voxel animation: how a steam locomotive works (Three.js).",
   "scripts": {
-    "dev": "vite --open",
+    "dev": "node scripts/sfx.mjs && vite --open",
     "stills": "node scripts/render.mjs --stills",
     "render": "node scripts/render.mjs",
-    "encode": "node scripts/encode.mjs"
+    "encode": "node scripts/encode.mjs",
+    "sfx": "node scripts/sfx.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

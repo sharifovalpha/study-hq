@@ -4,7 +4,7 @@ import { VIDEO, CAMERA, CAMERA_DRIFT } from './timelineConfig.js';
 import { sample, SCENERY_PERIOD } from './mechanics.js';
 import { BOX, makeGradient } from './voxel.js';
 import { createLocomotive } from './locomotive.js';
-import { drawLabels, drawHUD } from './labels.js';
+import { drawLabels, drawHUD, drawCaptions } from './labels.js';
 import { hash3, lerp, mod, easeInOutCubic } from './util.js';
 
 // ---------------------------------------------------------------------------
@@ -171,6 +171,7 @@ export function createStage() {
       anchors[name] = { x: (proj.x * 0.5 + 0.5) * VIDEO.width, y: (-proj.y * 0.5 + 0.5) * VIDEO.height };
     }
     drawLabels(ctx, t, anchors);
+    drawCaptions(ctx, t);
     if (hud) drawHUD(ctx, t, hudInfo);
     return M;
   }

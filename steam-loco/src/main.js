@@ -29,18 +29,22 @@ async function startPreview() {
   let t = Number(params.get('t') || 0), playing = false, hud = true, loop = true, last = performance.now();
   const audioFile = await findAudio();
   const audio = audioFile ? new Audio(audioFile) : null;
+  // generated machine sounds (npm run sfx), played quietly under the voice
+  let sfx = null;
+  try { const r = await fetch('audio/sfx.wav', { method: 'HEAD' }); if (r.ok && (r.headers.get('content-type') || '').startsWith('audio')) { sfx = new Audio('audio/sfx.wav'); sfx.volume = 0.45; } } catch { /* ignore */ }
+  const tracks = [audio, sfx].filter(Boolean);
   const audioLabel = audioFile ? audioFile.toUpperCase().replace('AUDIO/', '') : 'NO AUDIO - MUTED';
-  $('audio').textContent = audioFile ? `Audio: ${audioFile}` : 'No audio/narration.mp3 found: previewing muted';
+  $('audio').textContent = (audioFile ? `Audio: ${audioFile}` : 'No audio/narration.mp3 found: voice muted') + ' · machine sounds: audio/sfx.wav';
   const scrub = $('scrub');
   scrub.max = VIDEO.duration;
 
   const seek = (v) => {
     t = Math.min(VIDEO.duration - 1 / VIDEO.fps, Math.max(0, v));
-    if (audio) audio.currentTime = t;
+    for (const a of tracks) a.currentTime = t;
   };
   const toggle = () => {
     playing = !playing;
-    if (audio) { if (playing) { audio.currentTime = t; audio.play().catch(() => {}); } else audio.pause(); }
+    for (const a of tracks) { if (playing) { a.currentTime = t; a.play().catch(() => {}); } else a.pause(); }
     $('play').textContent = playing ? 'Pause (Space)' : 'Play (Space)';
   };
   $('play').onclick = toggle;
@@ -70,7 +74,7 @@ async function startPreview() {
       else t += dt;
       if (t >= VIDEO.duration) {
         if (loop) seek(0); else { t = VIDEO.duration - 1 / VIDEO.fps; toggle(); }
-        if (loop && audio && playing) audio.play().catch(() => {});
+        if (loop && playing) for (const a of tracks) a.play().catch(() => {});
       }
     }
     stage.renderAt(t, { hud, hudInfo: { audio: audioLabel } });

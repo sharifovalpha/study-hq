@@ -1,6 +1,7 @@
 // Crisp pixel-font labels + preview HUD, drawn on the full-res 2D canvas.
 import { LABELS, SAFE_ZONE, BEATS, CUES, VIDEO } from './timelineConfig.js';
 import { clamp } from './util.js';
+import { CAPTIONS, CAPTION_CHUNKS } from './captions.js';
 
 // 5×7 bitmap font (deterministic on every machine; no web fonts needed).
 const G = {
@@ -26,6 +27,8 @@ const G = {
   '.': '00000,00000,00000,00000,00000,01100,01100', '-': '00000,00000,00000,11111,00000,00000,00000',
   '/': '00001,00010,00010,00100,01000,01000,10000', '>': '01000,00100,00010,00001,00010,00100,01000',
   ' ': '00000,00000,00000,00000,00000,00000,00000',
+  ',': '00000,00000,00000,00000,01100,00100,01000', '?': '01110,10001,00001,00010,00100,00000,00100',
+  '!': '00100,00100,00100,00100,00100,00000,00100', "'": '00100,00100,01000,00000,00000,00000,00000',
 };
 const GLYPH = Object.fromEntries(Object.entries(G).map(([k, v]) => [k, v.split(',')]));
 
@@ -116,5 +119,33 @@ export function drawHUD(ctx, t, { audio = 'NO AUDIO', safe = true } = {}) {
     ctx.strokeStyle = 'rgba(255,80,80,0.7)'; ctx.lineWidth = 3; ctx.setLineDash([18, 12]);
     ctx.strokeRect(SAFE_ZONE.left, SAFE_ZONE.top, SAFE_ZONE.right - SAFE_ZONE.left, SAFE_ZONE.bottom - SAFE_ZONE.top);
     ctx.setLineDash([]);
+  }
+}
+
+/** Burned-in word-by-word captions (bottom of the Shorts safe zone). */
+export function drawCaptions(ctx, t) {
+  if (!CAPTIONS.enabled) return;
+  const S = CAPTIONS.scale;
+  for (let i = 0; i < CAPTION_CHUNKS.length; i++) {
+    const words = CAPTION_CHUNKS[i];
+    const start = words[0][1] - 0.04;
+    const lastEnd = words[words.length - 1][2];
+    const next = CAPTION_CHUNKS[i + 1]?.[0][1] ?? Infinity;
+    const end = Math.min(next - 0.04, lastEnd + 0.35);
+    if (t < start || t >= end) continue;
+    const line = words.map((w) => w[0]).join(' ');
+    const w = textWidth(line, S);
+    const x = snap(540 - w / 2);
+    const rise = t - start < 0.05 ? 2 * S : 0; // one-step pop-up
+    const y = snap(CAPTIONS.y + rise);
+    // backing shadow + thick pixel outline for readability on any background
+    const O = S;
+    for (const [dx, dy] of [[-O, 0], [O, 0], [0, -O], [0, O], [-O, -O], [O, -O], [-O, O], [O, O], [O, 2 * O], [0, 2 * O], [-O, 2 * O]]) drawText(ctx, line, x + dx, y + dy, S, '#06080f');
+    let cx = x;
+    for (const [word, ws, we] of words) {
+      const on = t >= ws - 0.03 && t < Math.max(we, ws + 0.12);
+      drawText(ctx, word, cx, y, S, on ? CAPTIONS.active : CAPTIONS.color);
+      cx += (word.length + 1) * 6 * S;
+    }
   }
 }

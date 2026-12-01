@@ -11,7 +11,9 @@ A vertical (1080×1920, 60 fps) 3D voxel animation built with Three.js. The 3D i
 | `src/scene.js` | Low-res renderer, landscape, camera path, and nearest-neighbour upscale. |
 | `src/labels.js` | Pixel-font labels (kept inside the Shorts safe zone) and the preview HUD. |
 | `src/export.js` + `scripts/render.mjs` | Deterministic frame export to `output/frames/`. |
-| `scripts/encode.mjs` | FFmpeg mux into the MP4 (adds `audio/narration.mp3` if present). |
+| `scripts/encode.mjs` | FFmpeg mux into the MP4: voice + machine sounds, ducked and normalised to about −14 LUFS. |
+| `scripts/sfx.mjs` | Generates every machine sound in code (chuffs, clanks, hiss, fire, whistle) → `audio/sfx.wav`, timed from the same crank angle. |
+| `src/captions.js` | Word-by-word burned-in captions with word times (edit to retime). |
 
 ## Setup (once)
 1. Install **Node.js 20 or newer** from nodejs.org (LTS).

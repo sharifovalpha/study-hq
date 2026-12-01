@@ -433,6 +433,14 @@ export function createLocomotive(scene) {
         fxSmoke.push(x, y, z, s, life < 0.45 ? C.smoke : C.smoke2);
       }
     }
+    // whistle jet
+    if (t >= CUES.whistle[0] && t < CUES.whistle[1]) {
+      const env = ramp(t, [CUES.whistle[0], CUES.whistle[0] + 0.12]) * (1 - ramp(t, [CUES.whistle[1] - 0.35, CUES.whistle[1]]));
+      for (let j = 0; j < 36; j++) {
+        const ph = frac(t * 2.6 + j / 36), w = hash3(j, 41) - 0.5;
+        fxSmoke.push(-8 - ph * 10 + A.boiler.group.position.x, 33 + ph * 9 + A.boiler.group.position.y, w * ph * 4, (0.6 + ph * 1.8) * env, C.smoke);
+      }
+    }
     fxSmoke.end();
 
     // ---- label highlights: glow the active assembly, dim the rest
