@@ -126,17 +126,25 @@ So one neuron draws one straight line. Here's a puzzle it can't solve. Two switc
 
 ---
 
-### Scene 14 — Finale: zoom out · ~60 s
+### Scene 14 — Finale: the ladder · ~65 s
 **Narration:**
-Our neuron has three numbers. Now give it neighbours. A layer of neurons. Another layer, feeding into the next. Each connection is one more weight, one more knob.
-Keep going.
-Your brain has around eighty-six billion neurons. GPT-3, an ancestor of ChatGPT, has a hundred and seventy-five billion weights. That's a hundred and seventy-five billion knobs, and every one of them is doing exactly what you just did by hand: multiply, add, decide.
+Our neuron has three numbers. Now give it neighbours. A layer of neurons, and then another layer feeding into the next. Each connection is one more weight, one more knob.
+In episode six, we'll build a network that reads handwritten digits. It has about a hundred thousand knobs.
+In 2012, a network called AlexNet learned to recognise objects in photos. It has about sixty million.
+And GPT-3, an ancestor of ChatGPT, has a hundred and seventy-five billion.
+Every one of those knobs does exactly what you just did by hand: multiply, add, decide.
 Next time, we connect them.
 
-**On screen:** Camera pulls back from our single neuron, with "3 numbers" in gold. Neighbours light up into a layer, then layers, then a dense network, with every connection pulsing (soft blips that thicken into a chord). The counter in the corner climbs: 3 → 30 → 3 000 → … The pull-back speeds up until the network becomes a galaxy of cyan points filling the starfield. The counter lands on "175 000 000 000" with a gold flash at the music's peak. Then a hard cut to black and white text: "Ep 2 — Layers". Silence, then one final blip.
+**On screen:** The camera pulls back from our single neuron, with "3" in gold in the corner counter. Neighbours light up into a layer, then into layers, and every connection pulses with soft blips. The counter rolls up and stops at each rung of the ladder, with a gold flash on each stop:
+- **3**: our neuron
+- **101 770**: our Ep 6 digit reader (784 → 128 → 10), counted in numpy and labelled "Ep 6"
+- **≈ 60 000 000**: AlexNet, 2012, shown as a stack of image filters
+- **175 000 000 000**: GPT-3, 2020
+
+Each rung zooms out faster, and the blips thicken into a chord. At the last rung the network is a galaxy of cyan points filling the starfield, landing on the music's peak. Then a hard cut to black and white text: "Ep 2 — Layers". Silence, then one final blip.
 
 ---
 
-**Total ≈ 8 min 10 s** (re-timed to your audio in the sync step).
+**Total ≈ 8 min 15 s** (re-timed to your audio in the sync step).
 
-Sources for facts on screen: McCulloch & Pitts (1943), *A Logical Calculus of the Ideas Immanent in Nervous Activity*. Minsky & Papert (1969), *Perceptrons*. Azevedo et al. (2009), ≈86 billion neurons in the human brain. Brown et al. (2020), *Language Models are Few-Shot Learners*, GPT-3 has 175 B parameters.
+Sources for facts on screen: McCulloch & Pitts (1943), *A Logical Calculus of the Ideas Immanent in Nervous Activity*. Minsky & Papert (1969), *Perceptrons*. Krizhevsky, Sutskever & Hinton (2012), *ImageNet Classification with Deep Convolutional Neural Networks*, AlexNet has ≈60 M parameters. Brown et al. (2020), *Language Models are Few-Shot Learners*, GPT-3 has 175 B parameters.
