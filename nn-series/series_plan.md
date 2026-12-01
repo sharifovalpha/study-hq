@@ -1,0 +1,23 @@
+# Neural Networks, From Zero to ChatGPT — Series Plan
+
+16:9, 1920×1080, 30 fps · 6–10 min per episode · audience: school maths, no ML.
+
+Changes from your outline:
+- ReLU and *why non-linearity matters* go in Ep 2, because Ep 1 ends on a problem that one neuron can't solve.
+- Softmax goes in Ep 3 (with loss), so Ep 6, 9 and 10 can reuse it.
+- Ep 9 now ends on **next-word prediction**, so Ep 10 can be only about attention and how ChatGPT is built on top of it.
+
+| # | Title | Goal (one line) | Key idea | Formulas introduced | Hook |
+|---|---|---|---|---|---|
+| 1 | **The Neuron** | Build one artificial neuron and see what it can decide. | A neuron weighs its inputs, adds a bias and squashes the result. Its decision boundary is a straight line. | $z = w_1x_1 + w_2x_2 + b$ · $\sigma(z) = \dfrac{1}{1+e^{-z}}$ · boundary $w_1x_1 + w_2x_2 + b = 0$ | "ChatGPT is built from one tiny calculation, repeated billions of times. Let's build that calculation." |
+| 2 | **Layers & the Forward Pass** | Stack neurons into layers and run a network forwards. | A layer is a matrix multiply. Non-linearity lets layers bend the boundary, which solves XOR. | $\mathbf{a} = \sigma(W\mathbf{x} + \mathbf{b})$ · $\mathrm{ReLU}(z) = \max(0, z)$ · composition $f_2(f_1(\mathbf{x}))$ | "One neuron failed a puzzle a child can solve. Three neurons solve it." |
+| 3 | **Loss** | Turn "how wrong is the network?" into one number. | Loss measures the distance between a prediction and the truth. Softmax turns scores into probabilities. | $L = \frac{1}{n}\sum (y - \hat y)^2$ · $\mathrm{softmax}(z)_i = \dfrac{e^{z_i}}{\sum_j e^{z_j}}$ · $L = -\sum_i y_i \log \hat y_i$ | "Before a machine can learn, it has to know how bad it is." |
+| 4 | **Gradient Descent** (3D) | Lower the loss by walking downhill. | The gradient points uphill, so we step the other way. The learning rate sets the size of each step. | $\nabla L = \left(\frac{\partial L}{\partial w_1}, \frac{\partial L}{\partial w_2}, \dots\right)$ · $w \leftarrow w - \eta \frac{\partial L}{\partial w}$ | "You're on a foggy mountain at night. Find the valley." |
+| 5 | **Backpropagation** | Get every gradient in one backward sweep. | The chain rule passes blame backwards, layer by layer. | $\frac{\partial L}{\partial w} = \frac{\partial L}{\partial a}\cdot\frac{\partial a}{\partial z}\cdot\frac{\partial z}{\partial w}$ · $\sigma'(z) = \sigma(z)(1-\sigma(z))$ | "A million knobs, and one trick tells you how to turn every one of them." |
+| 6 | **Training on MNIST** | Train a real digit reader from scratch in numpy, live. | Mini-batches, epochs and accuracy. Watch the weights turn into "stroke detectors". | mini-batch SGD $w \leftarrow w - \frac{\eta}{m}\sum_{k=1}^{m}\nabla L_k$ · accuracy | "Let's teach a computer to read your handwriting, with no rules written by hand." |
+| 7 | **Overfitting & Generalisation** | Learn the difference between memorising and understanding. | Train/test split, the U-shaped test curve, regularisation and early stopping. | $L_{\text{total}} = L + \lambda \sum w^2$ · dropout (probability $p$) | "Our network scores 100 % … and fails on new data. Why?" |
+| 8 | **Convolutional Networks** | See how a small sliding filter finds edges, then shapes. | Shared weights, local patterns, pooling and a feature hierarchy. | $(I \star K)(i,j) = \sum_m\sum_n I(i+m, j+n)\,K(m,n)$ · output size $\frac{N-F}{S}+1$ | "A 3×3 grid of numbers that finds every edge in a photo." |
+| 9 | **Words as Vectors** | Turn words into numbers that carry meaning, then predict the next word. | Embeddings, cosine similarity, next-word prediction, and why reading word by word struggles with long text. | one-hot $\mathbf{e}_i$ · $\cos\theta = \dfrac{\mathbf{a}\cdot\mathbf{b}}{\lVert\mathbf{a}\rVert\,\lVert\mathbf{b}\rVert}$ · $P(w_{t+1}\mid w_1\dots w_t)$ | "king − man + woman ≈ ?" |
+| 10 | **Attention & Transformers** | Show how ChatGPT works, from start to finish. | Every word asks a question of every other word (Q, K, V). Stacked attention blocks predict the next token, again and again. | $\mathrm{Attention}(Q,K,V) = \mathrm{softmax}\!\left(\dfrac{QK^\top}{\sqrt{d_k}}\right)V$ | "Every reply ChatGPT has written was made one token at a time. Here's the machine that picks each one." |
+
+Facts to cite on screen (checked, sources are in the scripts): McCulloch & Pitts 1943; Rosenblatt's perceptron 1958; Minsky & Papert *Perceptrons* 1969; MNIST has 60 000 training and 10 000 test images of 28×28 pixels; word2vec (Mikolov et al. 2013); *Attention Is All You Need* (Vaswani et al. 2017); GPT-3 has 175 billion parameters (Brown et al. 2020); ChatGPT was released on 30 Nov 2022.
