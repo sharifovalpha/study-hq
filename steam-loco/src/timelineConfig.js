@@ -15,45 +15,55 @@ export const VIDEO = {
 };
 
 // The 5 voiceover beats (the HUD shows these names).
+// Synced to audio/narration (Steam_Engine.m4a, 39.0 s). Word times came from Whisper
+// and pause detection; the narration line for each beat is in the comment.
 export const BEATS = [
-  { id: 'hook',     name: 'HOOK & MOTION',        start: 0.0,  end: 6.0 },
-  { id: 'steam',    name: 'FIRE TO STEAM',        start: 6.0,  end: 15.0 },
-  { id: 'exploded', name: 'EXPLODED VIEW',        start: 15.0, end: 24.5 },
-  { id: 'power',    name: 'DOUBLE-ACTING STROKE', start: 24.5, end: 34.5 },
-  { id: 'payoff',   name: 'FULL SPEED',           start: 34.5, end: 40.0 },
+  { id: 'hook',     name: 'HOOK & MOTION',        start: 0.0,  end: 4.9 },  // "How does a pile of burning coal…"
+  { id: 'steam',    name: 'FIRE TO STEAM',        start: 4.9,  end: 12.5 }, // "Inside the boiler, roaring fire…"
+  { id: 'exploded', name: 'EXPLODED VIEW',        start: 12.5, end: 23.7 }, // "Rip the engine apart…"
+  { id: 'power',    name: 'DOUBLE-ACTING STROKE', start: 23.7, end: 32.2 }, // "Back together, pressurized steam…"
+  { id: 'payoff',   name: 'FULL SPEED',           start: 32.2, end: 40.0 }, // "Fire, pressure, push, rotation…"
 ];
 
 // Individual animation cues.
 export const CUES = {
   // ---- Beat 2: fire → pressurised steam -----------------------------------
-  boilerPeelOpen:  [6.6, 8.2],   // outer shell voxels peel away (cutaway opens)
-  fireFlare:       [7.8, 9.0],   // coal in the firebox flares up
-  hotGasFlow:      [8.8, 9.8],   // hot gases start racing through the fire tubes
-  boiling:         [10.2, 11.6], // water starts boiling (bubbles rise)
-  domeFill:        [12.0, 14.2], // steam gathers in the steam dome
-  boilerPeelClose: [14.3, 15.2], // shell voxels fly back (cutaway closes)
+  boilerPeelOpen:  [4.9, 6.4],   // "Inside the boiler" (5.0): the shell peels away
+  fireFlare:       [6.2, 7.0],   // "roaring fire" (6.3)
+  hotGasFlow:      [6.7, 7.5],   // "heats tubes" (6.8)
+  boiling:         [9.1, 10.0],  // "turning it into" (9.2)
+  domeFill:        [10.1, 11.9], // "high-pressure steam trapped at the top" (10.1–11.9)
+  boilerPeelClose: [12.0, 12.7], // shell voxels fly back
 
   // ---- Beat 3: exploded view ----------------------------------------------
-  hover:           [15.0, 15.8], // loco lifts off the rails
-  explode:         [15.1, 16.3], // assemblies separate
-  valvePeelOpen:   [17.7, 18.3], // valve-chest side wall peels (steam path visible)
-  cylPeelOpen:     [19.9, 20.5], // cylinder side wall peels (piston visible)
+  hover:           [12.5, 13.3], // "Rip the engine apart" (12.6)
+  explode:         [12.6, 13.8],
+  valvePeelOpen:   [17.0, 17.6], // just before "the valve times it" (17.6)
+  cylPeelOpen:     [18.5, 19.1], // just before "the piston" (19.1)
 
   // ---- Beat 4: reassembly + power stroke ----------------------------------
-  reassemble:      [24.5, 25.2], // assemblies snap back
-  land:            [24.9, 25.6], // loco settles back onto the rails
+  reassemble:      [23.75, 24.45], // "Back together" (23.75)
+  land:            [24.1, 24.8],
 
   // ---- Beat 5: payoff -----------------------------------------------------
-  valveCylPeelClose: [33.8, 34.6], // valve chest + cylinder close up again
+  valveCylPeelClose: [31.4, 32.2], // close up before the pull-back
 };
 
 // Mechanical labels. Each one is shown ONLY inside its window.
 // `assembly` is the part that glows; `color` is the label frame colour.
 export const LABELS = [
-  { id: 'boiler',   text: 'FIREBOX & BOILER',  start: 15.5, end: 17.8, assembly: 'boiler',   color: '#ff9a2a' },
-  { id: 'valve',    text: 'VALVE CHEST',       start: 17.8, end: 20.0, assembly: 'valve',    color: '#e8fbff' },
-  { id: 'cylinder', text: 'CYLINDER & PISTON', start: 20.0, end: 22.2, assembly: 'cylinder', color: '#f3cf6e' },
-  { id: 'wheels',   text: 'RODS & WHEELS',     start: 22.2, end: 24.5, assembly: 'wheels',   color: '#ff6a55' },
+  { id: 'boiler',   text: 'FIREBOX & BOILER',  start: 15.86, end: 17.55, assembly: 'boiler',   color: '#ff9a2a' }, // "the boiler makes the steam"
+  { id: 'valve',    text: 'VALVE CHEST',       start: 17.58, end: 19.05, assembly: 'valve',    color: '#e8fbff' }, // "the valve times it"
+  { id: 'cylinder', text: 'CYLINDER & PISTON', start: 19.1,  end: 21.15, assembly: 'cylinder', color: '#f3cf6e' }, // "the piston catches the push"
+  { id: 'wheels',   text: 'RODS & WHEELS',     start: 21.2,  end: 23.5,  assembly: 'wheels',   color: '#ff6a55' }, // "and the rods turn the wheels"
+];
+
+// Quick glows with NO text: one assembly flashes on each spoken word.
+export const PULSES = [
+  { t: 32.29, assembly: 'boiler' },   // "Fire"
+  { t: 33.19, assembly: 'valve' },    // "pressure"
+  { t: 33.97, assembly: 'cylinder' }, // "push"
+  { t: 34.56, assembly: 'wheels' },   // "rotation"
 ];
 
 // Driving-wheel speed in revolutions per second, eased between keys.
@@ -65,14 +75,14 @@ export const SPEED = {
   sceneryPeriodRevs: 5, // the scenery repeats every 5 wheel turns
   keys: [
     { t: 0.0,  rps: 'cruise' },
-    { t: 6.0,  rps: 'cruise' },
-    { t: 8.5,  rps: 0.9 },
-    { t: 14.0, rps: 0.9 },
-    { t: 16.0, rps: 0.227 },  // ≈ one piston stroke during the CYLINDER label (2.2 s)
-    { t: 24.5, rps: 0.227 },
-    { t: 26.0, rps: 0.5 },    // slow enough to read every stroke in the close-up
-    { t: 34.5, rps: 0.5 },
-    { t: 37.5, rps: 'cruise' },
+    { t: 4.8,  rps: 'cruise' },
+    { t: 6.8,  rps: 0.9 },
+    { t: 11.6, rps: 0.9 },
+    { t: 13.6, rps: 0.25 },   // ≈ one piston stroke during "the piston catches the push"
+    { t: 23.6, rps: 0.25 },
+    { t: 25.0, rps: 0.5 },    // slow enough to read every stroke in the close-up
+    { t: 31.6, rps: 0.5 },
+    { t: 35.0, rps: 'cruise' },
     { t: 40.0, rps: 'cruise' },
   ],
 };
@@ -83,17 +93,17 @@ export const SPEED = {
 const HERO = { pos: [112, 25, 80], target: [9, 16, 0], fov: 46 };
 export const CAMERA = [
   { t: 0.0,  ...HERO },
-  { t: 5.6,  ...HERO },
-  { t: 8.2,  pos: [14, 30, 92],   target: [6, 21, 0],   fov: 46 }, // push into the cutaway
-  { t: 14.2, pos: [8, 31, 86],    target: [7, 22, 0],   fov: 46 },
-  { t: 15.0, pos: [14, 32, 92],   target: [7, 22, 0],   fov: 46 },
-  { t: 16.6, pos: [112, 66, 112], target: [8, 33, 8],   fov: 46 }, // exploded showcase (front 3/4)
-  { t: 24.4, pos: [92, 62, 132],  target: [8, 33, 8],   fov: 46 }, // slow orbit
-  { t: 26.2, pos: [46, 17, 88],   target: [30, 11, 12], fov: 44 }, // tight: cylinder + valve chest
-  { t: 30.0, pos: [42, 16, 92],   target: [28, 11, 12], fov: 44 },
-  { t: 32.0, pos: [32, 18, 124],  target: [17, 11, 11], fov: 44 }, // widen to the main wheel
-  { t: 34.4, pos: [34, 19, 128],  target: [16, 12, 10], fov: 44 },
-  { t: 37.4, ...HERO },
+  { t: 4.6,  ...HERO },
+  { t: 6.8,  pos: [14, 30, 92],   target: [6, 21, 0],   fov: 46 }, // push into the cutaway
+  { t: 11.9, pos: [8, 31, 86],    target: [7, 22, 0],   fov: 46 },
+  { t: 12.6, pos: [14, 32, 92],   target: [7, 22, 0],   fov: 46 },
+  { t: 14.2, pos: [112, 66, 112], target: [8, 33, 8],   fov: 46 }, // exploded showcase (front 3/4)
+  { t: 23.6, pos: [92, 62, 132],  target: [8, 33, 8],   fov: 46 }, // slow orbit
+  { t: 25.2, pos: [46, 17, 88],   target: [30, 11, 12], fov: 44 }, // tight: cylinder + valve chest
+  { t: 28.2, pos: [42, 16, 92],   target: [28, 11, 12], fov: 44 },
+  { t: 30.0, pos: [32, 18, 124],  target: [17, 11, 11], fov: 44 }, // "straight-line force into torque": widen to the wheel
+  { t: 31.8, pos: [34, 19, 128],  target: [16, 12, 10], fov: 44 },
+  { t: 34.2, ...HERO },                                             // whole loco for "fire, pressure, push, rotation"
   { t: 40.0, ...HERO },
 ];
 

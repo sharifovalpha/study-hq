@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { VoxelSet, buildVoxels, makeMaterials, Peeler, ParticleLayer, col } from './voxel.js';
 import { GEO, PUFFS, theta, ports, valveDisp, crossheadX, groundSpeed } from './mechanics.js';
-import { CUES, LABELS } from './timelineConfig.js';
+import { CUES, LABELS, PULSES } from './timelineConfig.js';
 import { clamp, lerp, frac, ramp, lin, hash3, easeInOutCubic, easeOutBack } from './util.js';
 
 const P = {
@@ -442,10 +442,12 @@ export function createLocomotive(scene) {
       for (const lb of LABELS) if (lb.assembly === name) act = Math.max(act, ramp(t, [lb.start, lb.start + 0.2]) * (1 - ramp(t, [lb.end - 0.05, lb.end + 0.15])));
       const dim = inShow ? lerp(0.5, 1, act) : 1;
       const pulse = act * (0.07 + 0.06 * Math.sin(t * TAU * 2.2));
+      let flash = 0;
+      for (const p of PULSES) if (p.assembly === name) flash = Math.max(flash, ramp(t, [p.t - 0.06, p.t + 0.08]) * (1 - ramp(t, [p.t + 0.35, p.t + 0.75])));
       const lc = new THREE.Color(LABELS.find((l) => l.assembly === name).color);
       for (const a of list) {
         a.mats.solid.color.setScalar(dim);
-        a.mats.solid.emissive.copy(lc).multiplyScalar(pulse);
+        a.mats.solid.emissive.copy(lc).multiplyScalar(pulse + flash * 0.32);
         a.mats.glass.color.setScalar(dim);
       }
     }
