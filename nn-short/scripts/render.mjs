@@ -22,6 +22,7 @@ await server.listen();
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 400, height: 400 } });
 page.on('pageerror', (e) => console.error('[page error]', e.message));
@@ -40,7 +41,7 @@ if (args.includes('--cover')) {
 } else if (stills || times.length) {
   const dir = path.join(root, 'output', 'stills');
   fs.mkdirSync(dir, { recursive: true });
-  const list = times.length ? times : [2.6, 5.9, 9.6, 12.9, 16.3, 19.4, 22.4, 25.6, 29.4, 33.4, 36.0, 39.6];
+  const list = times.length ? times : [0.6, 3.40, 3.50, 5.9, 9.6, 12.9, 16.3, 19.4, 22.4, 25.6, 29.4, 33.4, 35.6, 38.3];
   for (const t of list) {
     const png = await page.evaluate((tt) => window.__renderTime(tt), t);
     const f = path.join(dir, `still_${t.toFixed(2).padStart(5, '0')}s.png`);

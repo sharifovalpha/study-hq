@@ -52,3 +52,24 @@ export const EQUATIONS = {
   s9: '\\frac{\\partial L}{\\partial w_1} = \\frac{\\partial L}{\\partial a}\\cdot\\frac{\\partial a}{\\partial z}\\cdot\\frac{\\partial z}{\\partial w_1}',
   s10: '\\mathbf{w} \\leftarrow \\mathbf{w} - \\eta\\,\\nabla L \\quad \\times\\, 20{,}000',
 };
+
+// ---------------------------------------------------------------------------
+//  Camera: one move per scene, from → to (eased), in degrees / pixels.
+//  yaw = orbit left/right, pitch = orbit up/down, roll = tilt, dist = 1 frames the
+//  full 1080×1920 picture (smaller = closer), x/y = pan.
+// ---------------------------------------------------------------------------
+export const SHOTS = [
+  { from: { yaw: -16, pitch: 8, roll: -3, dist: 1.25, x: 0, y: 0 },   to: { yaw: -4, pitch: 2, roll: 0, dist: 0.97, x: 0, y: 0 } },     // neuron: push in
+  { from: { yaw: 0, pitch: 22, roll: 4, dist: 1.1, x: 0, y: 60 },     to: { yaw: 6, pitch: 6, roll: 0, dist: 0.98, x: 0, y: 0 } },      // line: crane down
+  { from: { yaw: 18, pitch: -4, roll: 0, dist: 1.02, x: 60, y: 0 },   to: { yaw: -12, pitch: 2, roll: 0, dist: 0.98, x: -40, y: 0 } },  // layers: orbit across
+  { from: { yaw: 0, pitch: 0, roll: 9, dist: 1.2, x: 0, y: 0 },       to: { yaw: -6, pitch: 4, roll: -2, dist: 0.95, x: 0, y: 0 } },    // bend: spin in
+  { from: { yaw: -12, pitch: 6, roll: 0, dist: 1.0, x: 90, y: 0 },    to: { yaw: 10, pitch: 0, roll: 0, dist: 0.97, x: -50, y: 0 } },   // wrong: pan
+  { from: { yaw: 6, pitch: 26, roll: 0, dist: 1.22, x: 0, y: 80 },    to: { yaw: -4, pitch: 10, roll: 0, dist: 0.98, x: 0, y: 0 } },    // landscape: crane down
+  { from: { yaw: 12, pitch: 8, roll: 0, dist: 1.04, x: 0, y: 0 },     to: { yaw: -12, pitch: 12, roll: 0, dist: 0.93, x: 0, y: 30 } },  // downhill: follow
+  { from: { yaw: -8, pitch: 4, roll: -4, dist: 1.0, x: 0, y: 0 },     to: { yaw: 10, pitch: 8, roll: 4, dist: 0.95, x: 0, y: 0 } },     // chaos: unstable
+  { from: { yaw: 8, pitch: -14, roll: 0, dist: 1.02, x: 0, y: -160 }, to: { yaw: -6, pitch: 12, roll: 0, dist: 0.98, x: 0, y: 120 } }, // backprop: rise with the blame
+  { from: { yaw: 16, pitch: 6, roll: 0, dist: 1.2, x: 0, y: 0 },      to: { yaw: -14, pitch: 4, roll: 0, dist: 0.93, x: 0, y: 0 } },    // learn: slow orbit push
+  { from: { yaw: 0, pitch: 8, roll: -6, dist: 0.97, x: 0, y: 0 },    to: { yaw: 0, pitch: 4, roll: 0, dist: 1.04, x: 0, y: 0 } },      // huge: pull out to the hit
+];
+export const WHIP = { before: 0.1, after: 0.2, yaw: 28, blurSamples: 5 }; // cut transitions
+export const PUNCH = { dist: 0.03, bloom: 0.25 };                         // per-beat energy
