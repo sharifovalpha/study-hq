@@ -18,7 +18,7 @@ How does AI learn? It rolls downhill. 🧠⛰️
 4. The loss measures how wrong it is: every choice of weights has an error, which makes a landscape
 5. Learning = rolling downhill to the lowest error (gradient descent)
 6. Backpropagation finds which way is downhill by tracing the mistake backwards (chain rule)
-7. Step too big (η = 1.0 > 2/λmax ≈ 0.79) and it overshoots and explodes
+7. Step too big (η = 1.0 is above the safe limit 2/λmax ≈ 0.79) and it overshoots and explodes
 8. Same recipe, way bigger: GPT-3 had 175,000,000,000 parameters, and today's biggest models are even larger
 
 Every number on screen is really computed: the network was actually trained with plain gradient descent, and the loss surface and descent paths are real.
