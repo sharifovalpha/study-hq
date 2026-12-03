@@ -5,6 +5,7 @@ import { clamp, lerp, easeOut, ramp, hash, rgba, hexRgb } from './util.js';
 export const W = VIDEO.width, H = VIDEO.height;
 export const VIS = { x0: 80, x1: 1000, y0: 455, y1: 1115, cx: 540, cy: 785 };
 export const SERIF = 'Newsreader', MONO = '"JetBrains Mono"';
+export const FLAGS = { cover: false }; // cover mode: picture only, no header/captions/equations
 
 // ---------------------------------------------------------------- assets
 const eqImg = {}; let eqMeta = {};
@@ -115,7 +116,7 @@ export function drawEq(ctx, id, u, { cy = 1294, exPx = 28, maxW = 900, maxH = 84
 
 /** One centred line of mono text made of [text, colour] segments. */
 export function drawSub(ctx, segs, alpha = 1, y = 1392, size = 28) {
-  if (alpha <= 0) return;
+  if (alpha <= 0 || FLAGS.cover) return;
   if (typeof segs === 'string') segs = [[segs, COLORS.grey]];
   ctx.save();
   ctx.globalAlpha = clamp(alpha); ctx.font = `500 ${size}px ${MONO}`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';

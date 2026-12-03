@@ -2,7 +2,7 @@
 // camera + bloom → screen-space overlays (kicker, flashes, fades). Pure function of t.
 import { VIDEO, SCENES } from './config.js';
 import { clamp, ramp } from './util.js';
-import { drawKicker, drawTitle, drawEq, drawCaption } from './common.js';
+import { drawKicker, drawTitle, drawEq, drawCaption, FLAGS } from './common.js';
 import { SCENE_FN } from './scenes.js';
 import { createStage } from './stage.js';
 
@@ -14,9 +14,11 @@ function renderGL(t) {
   for (const l of [vis, eq, title]) l.ctx.clearRect(0, 0, VIDEO.width, VIDEO.height);
   const sc = sceneAt(t), u = t - sc.start, D = sc.end - sc.start;
   const flash = SCENE_FN[sc.id](vis.ctx, u, t, D) || 0;
-  if (sc.eq) drawEq(eq.ctx, sc.eq, u);
-  drawCaption(eq.ctx, sc.caption, u);
-  drawTitle(title.ctx, sc.title, u);
+  if (!FLAGS.cover) {
+    if (sc.eq) drawEq(eq.ctx, sc.eq, u);
+    drawCaption(eq.ctx, sc.caption, u);
+    drawTitle(title.ctx, sc.title, u);
+  }
   stage.upload();
   stage.place(t);
   stage.composer.render();
@@ -40,6 +42,7 @@ export function drawFrame(ctx, t) {
     ctx.drawImage(stage.canvas, 0, 0);
   }
   const sc = sceneAt(t), u = t - sc.start;
+  if (FLAGS.cover) return;
   drawKicker(ctx, sc, u);
   const f = (sc.index > 0 ? 0.14 * clamp(1 - u / 0.12) : 0) + 0.45 * flash * flash;
   if (f > 0) { ctx.fillStyle = `rgba(235,242,255,${f})`; ctx.fillRect(0, 0, VIDEO.width, VIDEO.height); }

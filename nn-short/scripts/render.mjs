@@ -34,8 +34,13 @@ const video = await page.evaluate(() => window.__video);
 const save = (file, dataUrl) => fs.writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
 
 if (args.includes('--cover')) {
-  const t = Number(opt('--t', 38.6));
-  const png = await page.evaluate((tt) => window.__renderCover(tt), t);
+  // Cover = the network frame (0:15) with a big title on top. Edit the text/positions here.
+  const t = Number(opt('--t', 15.2));
+  const cover = {
+    top: [['How AI', '500 128px Newsreader', '#f4f7ff', 250], ['learns', 'italic 500 150px Newsreader', '#ffd36e', 395]],
+    bottom: [['from 3 numbers to', '500 64px Newsreader', '#f4f7ff', 1270], ['175 billion', 'italic 600 96px Newsreader', '#ffd36e', 1380]],
+  };
+  const png = await page.evaluate(([tt, o]) => window.__renderCover(tt, o), [t, cover]);
   save(path.join(root, 'output', 'cover.png'), png);
   console.log('cover → output/cover.png');
 } else if (stills || times.length) {

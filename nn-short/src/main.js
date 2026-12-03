@@ -1,5 +1,5 @@
 import { VIDEO, SCENES, MUSIC } from './config.js';
-import { loadAssets, drawBackground } from './common.js';
+import { loadAssets, FLAGS } from './common.js';
 import { drawFrame, sceneAt } from './frame.js';
 
 const canvas = document.createElement('canvas');
@@ -17,18 +17,16 @@ if (render) {
   window.__renderFrame = (i) => window.__renderTime(i / VIDEO.fps);
   // Cover: a frame of the finale with a big serif title in the middle of the 3:4 crop.
   // Cover: the finale (galaxy + 175,000,000,000) with the scene header replaced by a big serif title.
-  window.__renderCover = (t) => {
-    drawFrame(ctx, t);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1080, 470); ctx.clip(); drawBackground(ctx, t); ctx.restore();
-    const g = ctx.createLinearGradient(0, 440, 0, 620);
-    g.addColorStop(0, 'rgba(5,11,30,1)'); g.addColorStop(1, 'rgba(5,11,30,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 440, 1080, 180);
+  // Cover: one frame of the video, header and captions replaced by a big serif title.
+  // opts: { top: [[text, font, colour, y], ...], bottom: [...], clearTop, clearBottom }
+  window.__renderCover = (t, opts) => {
+    FLAGS.cover = true; drawFrame(ctx, t); FLAGS.cover = false;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 30;
-    ctx.font = '500 100px Newsreader'; ctx.fillStyle = '#f4f7ff';
-    ctx.fillText('How a neural', 540, 420); ctx.fillText('network', 540, 530);
-    ctx.font = 'italic 500 150px Newsreader'; ctx.fillStyle = '#ffd36e'; ctx.shadowColor = 'rgba(255,211,110,0.6)';
-    ctx.fillText('learns', 540, 690);
+    for (const [txt, font, color, y] of [...(opts.top || []), ...(opts.bottom || [])]) {
+      ctx.font = font; ctx.fillStyle = color;
+      ctx.shadowColor = color === '#ffd36e' ? 'rgba(255,211,110,0.6)' : 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 30;
+      ctx.fillText(txt, 540, y);
+    }
     ctx.shadowBlur = 0;
     return canvas.toDataURL('image/png');
   };
