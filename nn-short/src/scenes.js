@@ -2,7 +2,7 @@
 // its sub-line. All numbers come from data/nn.json (computed by scripts/compute.py)
 // or are recomputed here from those same weights and data.
 import data from '../data/nn.json';
-import { COLORS, BEATS, HIT, SCENES } from './config.js';
+import { COLORS, BEATS, HIT, HIT2, SCENE } from './config.js';
 import { clamp, lerp, smooth, easeOut, easeInOut, easeOutBack, ramp, hash, sigmoid, rgba, fmt, commas } from './util.js';
 import { W, VIS, SERIF, MONO, beatPulse, drawSub, text, glowDot, drawField, drawContour } from './common.js';
 
@@ -32,12 +32,12 @@ function sNeuron(ctx, u, t) {
   // signals travel in along the weights
   const p = ramp(u, 0.6, 1.25);
   if (p > 0 && p < 1) for (const s of [i1, i2]) glowDot(ctx, ...along(s, N, easeInOut(p)), 11, C.gold);
-  for (const [s, v, lab, d] of [[i1, A.x[0], 'x₁', 0], [i2, A.x[1], 'x₂', 0.08]]) {
+  for (const [s, v, lab, d] of [[i1, A.x[0], 'hours studied', 0], [i2, A.x[1], 'hours slept', 0.08]]) {
     const k = easeOutBack(ramp(u, d, d + 0.35));
     if (k <= 0) continue;
     circle(ctx, s[0], s[1], 64 * k, { glow: 18 });
     text(ctx, String(v), s[0], s[1] + 3, { font: `500 ${Math.round(56 * k)}px ${SERIF}` });
-    text(ctx, lab, s[0], s[1] - 100, { font: `italic 400 44px ${SERIF}`, color: C.grey, alpha: k });
+    text(ctx, lab, s[0] - 40, s[1] - 98, { font: `italic 400 38px ${SERIF}`, color: C.grey, alpha: k, align: 'left' });
   }
   // the three numbers: w1, w2, b (pulse on the beat)
   const bp = 1 + 0.12 * beatPulse(t);
@@ -60,10 +60,10 @@ function sNeuron(ctx, u, t) {
     ctx.save(); ctx.globalAlpha = o; ctx.fillStyle = C.cyan; ctx.beginPath();
     ctx.moveTo(O[0] - 10, O[1]); ctx.lineTo(O[0] - 36, O[1] - 16); ctx.lineTo(O[0] - 36, O[1] + 16); ctx.fill(); ctx.restore();
   }
-  text(ctx, 'σ(z)', O[0] - 40, O[1] - 70, { font: `italic 400 40px ${SERIF}`, color: C.grey, alpha: ramp(u, 1.9, 2.2) });
-  text(ctx, fmt(A.a, 3), O[0] - 40, O[1] + 68, { font: `600 54px ${SERIF}`, color: C.gold, alpha: ramp(u, 1.9, 2.2), glow: 18 });
+  text(ctx, 'pass?', O[0] - 40, O[1] - 70, { font: `italic 400 40px ${SERIF}`, color: C.grey, alpha: ramp(u, 1.9, 2.2) });
+  text(ctx, `${Math.round(A.a * 100)}%`, O[0] - 40, O[1] + 68, { font: `600 58px ${SERIF}`, color: C.gold, alpha: ramp(u, 1.9, 2.2), glow: 18 });
   const s = `z = 1·4 + 0.5·7 − 6 = ${fmt(A.z, 1)}`;
-  drawSub(ctx, [[s.slice(0, Math.round(s.length * ramp(u, 0.5, 1.5))), C.white]], 1);
+  drawSub(ctx, [[s.slice(0, Math.round(s.length * ramp(u, 0.5, 1.5))), C.grey]], 1);
 }
 
 // ============================================================ 2. it draws a line
@@ -82,26 +82,27 @@ function sLine(ctx, u, t) {
   }
   ctx.strokeStyle = rgba(C.white, 0.25); ctx.lineWidth = 2; ctx.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
   for (const v of [0, 5, 10]) {
-    text(ctx, String(v), px(v), Y1 + 28, { font: `500 24px ${MONO}`, color: C.grey });
+    if (v === 0) text(ctx, String(v), px(v), Y1 + 28, { font: `500 24px ${MONO}`, color: C.grey });
     text(ctx, String(v), X0 - 26, py(v), { font: `500 24px ${MONO}`, color: C.grey });
   }
-  text(ctx, 'x₁', X1 - 10, Y1 + 30, { font: `italic 400 40px ${SERIF}`, color: C.grey, align: 'right' });
-  text(ctx, 'x₂', X0 - 40, Y0 + 30, { font: `italic 400 40px ${SERIF}`, color: C.grey });
+  text(ctx, 'hours studied →', px(7.5), Y1 + 30, { font: `italic 400 34px ${SERIF}`, color: C.grey });
+  ctx.save(); ctx.translate(X0 + 34, Y0 + 14); ctx.rotate(-Math.PI / 2);
+  text(ctx, 'hours slept →', 0, 0, { font: `italic 400 36px ${SERIF}`, color: C.grey, align: 'right' }); ctx.restore();
   // decision line: z = 0  ⇔  x₂ = (−b − w₁x₁)/w₂
   const xa = (-b - w[1] * 10) / w[0], xb = -b / w[0];
   const lp = easeInOut(ramp(u, 0.45, 1.05));
   seg(ctx, px(xa), py(10), px(xb), py(0), lp, { color: C.gold, lw: 7, glow: 22 });
   text(ctx, 'z = 0', px(xb) + 18, py(0) - 40, { font: `700 30px ${MONO}`, color: C.gold, align: 'left', alpha: ramp(u, 1.0, 1.2) });
-  text(ctx, 'σ → 1', px(8.2), py(8.8), { font: `500 30px ${MONO}`, color: C.cyan, alpha: ramp(u, 0.8, 1.1) });
-  text(ctx, 'σ → 0', px(1.4), py(1.2), { font: `500 30px ${MONO}`, color: C.grey, alpha: ramp(u, 0.8, 1.1) });
+  text(ctx, 'PASS', px(8.3), py(8.9), { font: `700 40px ${MONO}`, color: C.cyan, alpha: ramp(u, 0.8, 1.1), glow: 12 });
+  text(ctx, 'FAIL', px(1.6), py(1.2), { font: `700 40px ${MONO}`, color: C.classB, alpha: ramp(u, 0.8, 1.1), glow: 12 });
   ['A', 'B', 'C'].forEach((k, i) => {
     const P = points[k], d = 1.2 + i * 0.3, kk = easeOutBack(ramp(u, d, d + 0.3));
     if (kk <= 0) return;
     const col = P.a > 0.55 ? C.cyan : P.a < 0.45 ? C.classB : C.white;
     circle(ctx, px(P.x[0]), py(P.x[1]), 13 * kk, { fill: col, stroke: '#06091a', lw: 4 });
-    text(ctx, `σ = ${fmt(P.a, P.a === 0.5 ? 1 : 3)}`, px(P.x[0]) + 26, py(P.x[1]) - 4, { font: `700 30px ${MONO}`, color: col, align: 'left', alpha: kk, glow: 10 });
+    text(ctx, `${Math.round(P.a * 100)}%`, px(P.x[0]) + 26, py(P.x[1]) - 4, { font: `700 30px ${MONO}`, color: col, align: 'left', alpha: kk, glow: 10 });
   });
-  drawSub(ctx, [['on the line z = 0, so σ = ', C.grey], ['0.5', C.gold]], ramp(u, 1.6, 1.9));
+  drawSub(ctx, [['on the line: exactly ', C.grey], ['50%', C.gold], [' chance', C.grey]], ramp(u, 1.9, 2.2));
 }
 
 // ============================================================ 3. layers (the real trained 2-16-16-1 net)
@@ -186,19 +187,19 @@ function sWrong(ctx, u) {
   const X0 = 150, X1 = 950, Y0 = 470, Y1 = 1090, xd = [-1.3, 1.7], yd = [-0.9, 1.9];
   const px = (x) => lerp(X0, X1, (x - xd[0]) / (xd[1] - xd[0])), py = (y) => lerp(Y1, Y0, (y - yd[0]) / (yd[1] - yd[0]));
   const sy = (Y1 - Y0) / (yd[1] - yd[0]);
-  const k = 14 * easeInOut(ramp(u, 1.35, 3.2));
+  const k = 14 * easeInOut(ramp(u, 2.3, 4.4));
   const [w1, w2] = pathAt(FIT.good, k);
   ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0, X1 - X0, Y1 - Y0); ctx.clip();
   ctx.strokeStyle = rgba(C.white, 0.12); ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(X0, py(0)); ctx.lineTo(X1, py(0)); ctx.moveTo(px(0), Y0); ctx.lineTo(px(0), Y1); ctx.stroke();
   const sq = ramp(u, 0.45, 0.85);
   FIT.x.forEach((x, i) => {
-    const y = FIT.y[i], yh = w1 * x + w2, r = y - yh, s = Math.abs(r) * sy;
+    const y = FIT.y[i], yh = w1 * x + w2, r = y - yh, s = Math.min(150, Math.abs(r) * sy);
     const X = px(x), Yp = py(y), Yh = py(yh);
     if (sq > 0) {
       const dir = x > 0.9 ? -1 : 1;
-      ctx.fillStyle = rgba(C.eq, 0.16 * sq); ctx.strokeStyle = rgba(C.eq, 0.65 * sq); ctx.lineWidth = 2.5;
-      const top = Math.min(Yp, Yh);
+      ctx.fillStyle = rgba(C.eq, 0.1 * sq); ctx.strokeStyle = rgba(C.eq, 0.55 * sq); ctx.lineWidth = 2.5;
+      const top = Yh < Yp ? Yp - s : Yp;
       ctx.fillRect(dir > 0 ? X : X - s, top, s * sq, s); ctx.strokeRect(dir > 0 ? X : X - s, top, s * sq, s);
     }
     seg(ctx, X, Yh, X, Yp, ramp(u, 0.3, 0.5), { color: C.eq, lw: 4 });
@@ -209,7 +210,7 @@ function sWrong(ctx, u) {
   FIT.x.forEach((x, i) => { const kk = easeOutBack(ramp(u, i * 0.025, i * 0.025 + 0.3)); if (kk > 0) circle(ctx, px(x), py(FIT.y[i]), 11 * kk, { fill: C.white, stroke: '#050816', lw: 3 }); });
   ctx.strokeStyle = rgba(C.white, 0.22); ctx.lineWidth = 2; ctx.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
   text(ctx, 'ŷ = w₁x + w₂', X0 + 24, Y0 + 40, { font: `italic 400 40px ${SERIF}`, color: C.cyan, align: 'left', alpha: la });
-  drawSub(ctx, [['L = ', C.grey], [lossAt(w1, w2).toFixed(3), C.gold]], ramp(u, 0.6, 0.8), 1352, 40);
+  drawSub(ctx, [['L = ', C.grey], [lossAt(w1, w2).toFixed(3), C.gold]], ramp(u, 0.6, 0.8), 1392, 28);
 }
 
 // ============================================================ 6–8. the loss landscape
@@ -217,7 +218,7 @@ const SURF = FIT.surface, SG = SURF.n;
 const wc = [(SURF.w1[0] + SURF.w1[1]) / 2, (SURF.w2[0] + SURF.w2[1]) / 2];
 const KW = 0.4, KZ = 0.072;
 function camera(t, shake = [0, 0]) {
-  const phi = -0.75 + 0.11 * (t - SCENES[5].start), e = 0.6, D = 3.4, F = 1000;
+  const phi = -0.75 + 0.11 * (t - SCENE.landscape.start), e = 0.6, D = 3.4, F = 1000;
   const cp = Math.cos(phi), sp = Math.sin(phi), ce = Math.cos(e), se = Math.sin(e);
   return (w1, w2, L) => {
     const x = (w1 - wc[0]) * KW, y = (w2 - wc[1]) * KW, z = L * KZ - 0.42;
@@ -290,16 +291,16 @@ function sLandscape(ctx, u, t) {
   text(ctx, 'lowest error', x, y + 50, { font: `700 28px ${MONO}`, color: C.gold, alpha: ramp(u, 1.5, 1.8) });
   text(ctx, 'w₁', 160, 1060, { font: `italic 400 40px ${SERIF}`, color: C.grey, alpha: ramp(u, 0.6, 1) });
   text(ctx, 'w₂', 930, 1060, { font: `italic 400 40px ${SERIF}`, color: C.grey, alpha: ramp(u, 0.6, 1) });
-  drawSub(ctx, [['every (w₁, w₂) has an error  ·  min L = ', C.grey], [FIT.min_loss.toFixed(4), C.gold]], ramp(u, 1.7, 2.0), 1352, 30);
+  drawSub(ctx, [['every (w₁, w₂) has an error  ·  min L = ', C.grey], [FIT.min_loss.toFixed(4), C.gold]], ramp(u, 1.7, 2.0), 1392, 28);
 }
 function sDownhill(ctx, u, t) {
   const proj = camera(t);
   drawSurface(ctx, proj, 1, u);
   minMarker(ctx, proj);
-  const k = 26 * ramp(u, 0.3, 2.9);
+  const k = 26 * ramp(u, 0.3, 3.6);
   const [, , , i] = drawBall(ctx, proj, FIT.good, k, { hop: 0.25, color: C.gold, trail: C.gold });
   const step = Math.min(FIT.good.length - 1, Math.floor(k));
-  drawSub(ctx, [[`η = ${FIT.good_eta}  ·  step ${String(step).padStart(2, ' ')}  ·  L = `, C.grey], [FIT.good[step][2].toFixed(4), C.gold]], 1, 1352, 32);
+  drawSub(ctx, [[`η = ${FIT.good_eta}  ·  step ${String(step).padStart(2, ' ')}  ·  L = `, C.grey], [FIT.good[step][2].toFixed(4), C.gold]], 1, 1392, 28);
 }
 function sChaos(ctx, u, t) {
   const k = (FIT.bad.length - 1) * ramp(u, 0.25, 3.25);
@@ -312,7 +313,7 @@ function sChaos(ctx, u, t) {
   drawBall(ctx, proj, FIT.bad, Math.min(k, FIT.bad.length - 1 - 1e-6), { hop: 0.9, color: NEG, trail: NEG });
   const st = Math.min(FIT.bad.length - 1, step);
   const Lv = FIT.bad[st][2];
-  drawSub(ctx, [[`η = ${FIT.bad_eta.toFixed(1)}  ·  step ${String(st).padStart(2, ' ')}  ·  L = `, C.grey], [Lv < 10 ? Lv.toFixed(3) : Lv.toFixed(1), NEG]], 1, 1352, 32);
+  drawSub(ctx, [[`η = ${FIT.bad_eta.toFixed(1)}  ·  step ${String(st).padStart(2, ' ')}  ·  L = `, C.grey], [Lv < 10 ? Lv.toFixed(3) : Lv.toFixed(1), NEG]], 1, 1392, 28);
 }
 
 // ============================================================ 9. backprop (the scene-1 neuron)
@@ -359,7 +360,7 @@ function sLearn(ctx, u, D) {
   for (let r = 0; r < FG; r++) for (let c = 0; c < FG; c++) f[r * FG + c] = lerp(a[r][c], b[r][c], m);
   const snap = m > 0.999 ? f1 : f0;
   spiralPlot(ctx, f, u, { S: 620, cy: 770, pts: 1, field: 1, contour: 1 });
-  drawSub(ctx, [['epoch ', C.grey], [commas(snap.epoch).padStart(6, ' '), C.white], ['  ·  accuracy ', C.grey], [`${(snap.acc * 100).toFixed(1)}%`, snap.acc >= 0.999 ? C.gold : C.white]], 1, 1352, 32);
+  drawSub(ctx, [['epoch ', C.grey], [commas(snap.epoch).padStart(6, ' '), C.white], ['  ·  accuracy ', C.grey], [`${(snap.acc * 100).toFixed(1)}%`, snap.acc >= 0.999 ? C.gold : C.white]], 1, 1392, 28);
 }
 
 // ============================================================ 11. now make it huge
@@ -371,7 +372,7 @@ const GAL = Array.from({ length: 6500 }, (_, i) => {
   return { x: r * Math.cos(th), y: r * Math.sin(th), z: (hash(i, 25) - 0.5) * (bulge ? 0.05 * (1 - r / 0.2) : 0.025), c: hash(i, 26) < 0.07 ? C.gold : hash(i, 27) < 0.45 ? '#ffffff' : C.cyan, s: 1.4 + hash(i, 28) * 2.2 };
 });
 function sHuge(ctx, u, t, D) {
-  const tHit = HIT - SCENES[10].start;
+  const tHit = HIT - SCENE.huge.start, tHit2 = HIT2 - SCENE.huge.start;
   const zoom = easeInOut(ramp(u, 0, tHit));
   const dist = 0.18 * Math.pow(2.85 / 0.18, zoom) + (u > tHit ? 0.08 * (u - tHit) : 0);
   const phi = 0.22 * u, e = lerp(1.25, 0.62, zoom), F = 900;
@@ -385,7 +386,7 @@ function sHuge(ctx, u, t, D) {
       const yc = yr * se + p.z * ce, zc = yr * ce - p.z * se + dist;
       if (zc < 0.05) continue;
       const X = 540 + F * xr / zc, Y = 760 - F * yc / zc;
-      if (X < -20 || X > 1100 || Y < 440 || Y > 1110) continue;
+      if (X < -20 || X > 1100 || Y < 440 || Y > 1000) continue;
       const sz = Math.min(9, p.s * 0.5 / zc + 0.6);
       ctx.globalAlpha = gA * Math.min(1, 0.55 + 0.3 / zc) * (0.8 + 0.4 * flash);
       ctx.fillStyle = p.c; ctx.fillRect(X - sz / 2, Y - sz / 2, sz, sz);
@@ -409,16 +410,37 @@ function sHuge(ctx, u, t, D) {
   const lo = Math.log10(3), hi = Math.log10(data.gpt3_params);
   const c = u >= tHit ? data.gpt3_params : Math.pow(10, lerp(lo, hi, Math.pow(ramp(u, 0.15, tHit), 2.2)));
   const punch = u >= tHit ? 1 + 0.25 * Math.exp(-(u - tHit) / 0.18) : 1 + 0.04 * beatPulse(t);
-  text(ctx, 'parameters', 540, 1146, { font: `500 28px ${MONO}`, color: C.grey });
-  ctx.save(); ctx.translate(540, 1236); ctx.scale(punch, punch);
+  text(ctx, 'parameters', 540, 1030, { font: `500 28px ${MONO}`, color: C.grey });
+  ctx.save(); ctx.translate(540, 1118); ctx.scale(punch, punch);
   text(ctx, commas(c), 0, 0, { font: `600 98px ${SERIF}`, color: u >= tHit ? C.gold : C.white, glow: u >= tHit ? 30 : 8 });
   ctx.restore();
-  drawSub(ctx, [['GPT-3 (2020): ', C.grey], ['175 billion parameters', C.white]], ramp(u, tHit + 0.3, tHit + 0.6), 1352, 32);
-  drawSub(ctx, [['every one learned by going ', C.grey], ['downhill', C.gold]], ramp(u, tHit + 1.6, tHit + 1.9), 1410, 32);
-  return flash;
+  drawSub(ctx, [['GPT-3 (2020): ', C.grey], ['175 billion parameters', C.white]], ramp(u, tHit + 0.3, tHit + 0.6), 1292, 30);
+  return Math.max(flash, u > tHit2 ? Math.exp(-(u - tHit2) / 0.2) * 0.8 : 0);
+}
+
+// ============================================================ 0. hook
+function sHook(ctx, u, t) {
+  // a valley and a ball rolling to the bottom: the whole video in one picture
+  const cx = 540, cy = 1090, A = 340, Hh = 280;
+  const vy = (x) => cy - Hh * Math.pow((x - cx) / A, 2);
+  ctx.save(); ctx.globalAlpha = ramp(u, 0.1, 0.6);
+  ctx.strokeStyle = C.cyan; ctx.lineWidth = 6; ctx.shadowColor = C.cyan; ctx.shadowBlur = 18; ctx.beginPath();
+  for (let x = cx - A * 1.05; x <= cx + A * 1.05 + 1; x += 6) { x === cx - A * 1.05 ? ctx.moveTo(x, vy(x)) : ctx.lineTo(x, vy(x)); }
+  ctx.stroke(); ctx.restore();
+  const p = easeInOut(ramp(u, 1.7, 3.6));
+  const bx = cx - A * 0.98 * Math.cos(p * 3 * Math.PI) * Math.pow(1 - p, 1.4); // damped roll into the valley
+  const by = vy(bx) - 18;
+  if (u > 1.4) glowDot(ctx, bx, by, 18, C.gold, ramp(u, 1.4, 1.7));
+  text(ctx, 'error ↑', cx - A - 20, cy - Hh - 50, { font: `italic 400 36px ${SERIF}`, color: C.grey, align: 'left', alpha: ramp(u, 0.5, 0.9) });
+  ctx.save(); ctx.translate(cx, 560); const k = 1 + 0.03 * beatPulse(t);
+  ctx.scale(k, k);
+  text(ctx, 'How does AI learn?', 0, 0, { font: `500 84px ${SERIF}`, color: C.white, alpha: easeOut(u / 0.4) });
+  text(ctx, 'It rolls downhill.', 0, 120, { font: `italic 500 92px ${SERIF}`, color: C.gold, alpha: easeOut(ramp(u, 1.5, 1.9)), glow: 26 });
+  ctx.restore();
 }
 
 export const SCENE_FN = {
+  hook: (c, u, t) => sHook(c, u, t),
   neuron: (c, u, t) => sNeuron(c, u, t), line: (c, u, t) => sLine(c, u, t), layers: (c, u, t) => sLayers(c, u, t),
   bend: (c, u) => sBend(c, u), wrong: (c, u) => sWrong(c, u), landscape: (c, u, t) => sLandscape(c, u, t),
   downhill: (c, u, t) => sDownhill(c, u, t), chaos: (c, u, t) => sChaos(c, u, t), backprop: (c, u, t) => sBackprop(c, u, t),

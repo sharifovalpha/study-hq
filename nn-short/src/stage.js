@@ -69,10 +69,10 @@ export function createStage() {
 
   function shotAt(t) {
     const sc = SCENES.find((s) => t >= s.start && t < s.end) || SCENES[SCENES.length - 1];
-    const S = SHOTS[sc.index], D = sc.end - sc.start;
-    const u = sc.index === 10 ? easeInOut(clamp((t - sc.start) / (HIT - sc.start))) : easeInOut(clamp((t - sc.start) / D));
+    const S = SHOTS[sc.id], D = sc.end - sc.start;
+    const u = sc.id === 'huge' ? easeInOut(clamp((t - sc.start) / (HIT - sc.start))) : easeInOut(clamp((t - sc.start) / D));
     const c = Object.fromEntries(Object.keys(S.from).map((k) => [k, lerp(S.from[k], S.to[k], u)]));
-    if (sc.index === 10 && t > HIT) { c.dist += 0.02 * (t - HIT); c.yaw += 2.5 * (t - HIT); }
+    if (sc.id === 'huge' && t > HIT) { c.dist += 0.02 * (t - HIT); c.yaw += 2.5 * (t - HIT); }
     // whip into the next scene and out of the previous cut
     const nxt = SCENES[sc.index + 1], dir = sc.index % 2 ? 1 : -1;
     if (nxt && t > nxt.start - WHIP.before) c.yaw += dir * WHIP.yaw * Math.pow((t - (nxt.start - WHIP.before)) / WHIP.before, 2);

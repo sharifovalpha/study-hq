@@ -2,7 +2,7 @@
 // camera + bloom → screen-space overlays (kicker, flashes, fades). Pure function of t.
 import { VIDEO, SCENES } from './config.js';
 import { clamp, ramp } from './util.js';
-import { drawKicker, drawTitle, drawEq } from './common.js';
+import { drawKicker, drawTitle, drawEq, drawCaption } from './common.js';
 import { SCENE_FN } from './scenes.js';
 import { createStage } from './stage.js';
 
@@ -15,6 +15,7 @@ function renderGL(t) {
   const sc = sceneAt(t), u = t - sc.start, D = sc.end - sc.start;
   const flash = SCENE_FN[sc.id](vis.ctx, u, t, D) || 0;
   if (sc.eq) drawEq(eq.ctx, sc.eq, u);
+  drawCaption(eq.ctx, sc.caption, u);
   drawTitle(title.ctx, sc.title, u);
   stage.upload();
   stage.place(t);

@@ -1,5 +1,5 @@
 // Shared drawing: background, kicker, titles, equations, sub-lines, fields, beats.
-import { VIDEO, COLORS, SCENES, BEATS, HANDLE } from './config.js';
+import { VIDEO, COLORS, SCENES, BEATS, HANDLE, NUMBERED } from './config.js';
 import { clamp, lerp, easeOut, ramp, hash, rgba, hexRgb } from './util.js';
 
 export const W = VIDEO.width, H = VIDEO.height;
@@ -50,15 +50,17 @@ export function drawKicker(ctx, scene, u) {
   ctx.font = `500 26px ${MONO}`; ctx.letterSpacing = '6px'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = rgba(COLORS.cyan, 0.85); ctx.textAlign = 'left';
   ctx.fillText('NEURAL NETWORKS', 90, 236);
-  ctx.textAlign = 'right'; ctx.fillStyle = rgba(COLORS.white, 0.7);
-  ctx.fillText(`${String(scene.index + 1).padStart(2, '0')} / ${String(SCENES.length).padStart(2, '0')}`, 996, 236);
-  // progress: one segment per scene
-  const n = SCENES.length, gap = 8, sw = (900 - gap * (n - 1)) / n;
+  if (scene.index > 0) {
+    ctx.textAlign = 'right'; ctx.fillStyle = rgba(COLORS.white, 0.7);
+    ctx.fillText(`${String(scene.index).padStart(2, '0')} / ${String(NUMBERED).padStart(2, '0')}`, 996, 236);
+  }
+  // progress: one segment per numbered scene
+  const n = NUMBERED, gap = 8, sw = (900 - gap * (n - 1)) / n;
   for (let i = 0; i < n; i++) {
-    const x = 90 + i * (sw + gap);
+    const x = 90 + i * (sw + gap), k = i + 1;
     ctx.fillStyle = rgba(COLORS.white, 0.14); ctx.fillRect(x, 256, sw, 4);
-    const f = i < scene.index ? 1 : i > scene.index ? 0 : clamp(u / (scene.end - scene.start));
-    ctx.fillStyle = i === scene.index ? COLORS.gold : rgba(COLORS.cyan, 0.7);
+    const f = k < scene.index ? 1 : k > scene.index ? 0 : clamp(u / (scene.end - scene.start));
+    ctx.fillStyle = k === scene.index ? COLORS.gold : rgba(COLORS.cyan, 0.7);
     ctx.fillRect(x, 256, sw * f, 4);
   }
   if (HANDLE) {
@@ -69,6 +71,7 @@ export function drawKicker(ctx, scene, u) {
 }
 
 export function drawTitle(ctx, [pre, hi, post], u, y = 372) {
+  if (!pre && !hi && !post) return;
   ctx.save();
   let size = 80;
   const meas = () => {
@@ -92,12 +95,12 @@ export function drawTitle(ctx, [pre, hi, post], u, y = 372) {
 }
 
 /** Equation image, revealed left→right. Returns its box. */
-export function drawEq(ctx, id, u, { cy = 1222, exPx = 34, maxW = 930, delay = 0.3, alpha = 1 } = {}) {
+export function drawEq(ctx, id, u, { cy = 1294, exPx = 28, maxW = 900, maxH = 84, delay = 0.5, alpha = 0.42 } = {}) {
   const im = eqImg[id], m = eqMeta[id];
   if (!im || !m) return;
   let w = m.w * exPx, h = m.h * exPx;
   if (w > maxW) { h *= maxW / w; w = maxW; }
-  if (h > 118) { w *= 118 / h; h = 118; }
+  if (h > maxH) { w *= maxH / h; h = maxH; }
   const x = W / 2 - w / 2, y = cy - h / 2;
   const r = easeOut(ramp(u, delay, delay + 0.5));
   if (r <= 0) return;
@@ -111,7 +114,7 @@ export function drawEq(ctx, id, u, { cy = 1222, exPx = 34, maxW = 930, delay = 0
 }
 
 /** One centred line of mono text made of [text, colour] segments. */
-export function drawSub(ctx, segs, alpha = 1, y = 1352, size = 32) {
+export function drawSub(ctx, segs, alpha = 1, y = 1392, size = 28) {
   if (alpha <= 0) return;
   if (typeof segs === 'string') segs = [[segs, COLORS.grey]];
   ctx.save();
@@ -170,4 +173,20 @@ export function drawContour(ctx, f, n, x0, y0, S, color, width = 5, alpha = 1) {
     if (pts.length === 4) { ctx.moveTo(...pts[2]); ctx.lineTo(...pts[3]); }
   }
   ctx.stroke(); ctx.restore();
+}
+
+/** Plain-English caption(s): [[text, appearAt], ...]; each replaces the previous one. */
+export function drawCaption(ctx, caps, u, y = 1196) {
+  let cur = null, t0 = 0;
+  for (const [txt, at] of caps) if (u >= at) { cur = txt; t0 = at; }
+  if (!cur) return;
+  const k = easeOut((u - t0) / 0.3);
+  ctx.save();
+  let size = 50;
+  ctx.font = `500 ${size}px ${SERIF}`;
+  while (ctx.measureText(cur).width > 940 && size > 30) { size -= 2; ctx.font = `500 ${size}px ${SERIF}`; }
+  ctx.globalAlpha = k; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 18;
+  ctx.fillStyle = COLORS.white; ctx.fillText(cur, W / 2, y + 16 * (1 - k));
+  ctx.restore();
 }
