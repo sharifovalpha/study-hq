@@ -4,4 +4,3 @@ output/stills
 output/*.mp4
 output/render.log
 public/audio/*.mp3
-audio/*.wav
