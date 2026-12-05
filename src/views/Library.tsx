@@ -3,7 +3,9 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useStore } from "../store/StoreContext";
-import { PageHead, Panel, SubjectSelect, TopicSelect } from "../components/ui";
+import { PageHead, Panel, SubjectSelect } from "../components/ui";
+import TopicCombobox from "../components/TopicCombobox";
+import { resolveTopic, topicName } from "../lib/topics";
 import { subjectColor, subjectName, youtubeId } from "../lib/stats";
 import { uid } from "../lib/id";
 import { today } from "../lib/dates";
@@ -117,7 +119,7 @@ function MaterialCard({ m, onOpen, onDelete }: { m: Material; onOpen: () => void
   const { data } = useStore();
   const [thumbFailed, setThumbFailed] = useState(false);
   const yt = m.kind === "youtube" && m.url ? youtubeId(m.url) : null;
-  const topic = data.topics.find((t) => t.id === m.topicId);
+  const topic = m.topicId ? topicName(data, m.topicId) : "";
   const icon = m.kind === "file" ? (isHtml(m) ? "🌐" : m.fileType?.includes("pdf") ? "📄" : m.fileType?.startsWith("video") ? "🎬" : m.fileType?.startsWith("image") ? "🖼️" : "📎") : "🔗";
   return (
     <div className="material">
@@ -131,7 +133,7 @@ function MaterialCard({ m, onOpen, onDelete }: { m: Material; onOpen: () => void
         <div className="row small muted" style={{ gap: 6 }}>
           <span className="dot" style={{ background: subjectColor(data, m.subjectId) }} />
           {subjectName(data, m.subjectId)}
-          {topic && <> · {topic.name}</>}
+          {topic && <> · {topic}</>}
         </div>
         {m.note && <div className="small muted">{m.note}</div>}
         <div className="row between small muted" style={{ marginTop: "auto" }}>
@@ -147,7 +149,8 @@ function AddMaterial({ onDone }: { onDone: () => void }) {
   const { data, update, backend } = useStore();
   const [kind, setKind] = useState<"link" | "file">("link");
   const [subjectId, setSubjectId] = useState(data.subjects[0]?.id ?? "");
-  const [topicId, setTopicId] = useState("");
+  // What you typed in the Topic box; becomes a topic (new or existing) when you click Add.
+  const [topicText, setTopicText] = useState("");
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
@@ -164,7 +167,7 @@ function AddMaterial({ onDone }: { onDone: () => void }) {
         const fixed = /^https?:\/\//.test(url) ? url.trim() : `https://${url.trim()}`;
         const k: MaterialKind = youtubeId(fixed) ? "youtube" : "link";
         created.push({
-          id: uid(), subjectId, topicId: topicId || undefined, kind: k, url: fixed,
+          id: uid(), subjectId, kind: k, url: fixed,
           title: title.trim() || new URL(fixed).hostname, note: note || undefined, createdAt: new Date().toISOString()
         });
       } else {
@@ -176,14 +179,18 @@ function AddMaterial({ onDone }: { onDone: () => void }) {
           const key = `${uid()}-${f.name}`;
           await backend.putFile(key, f);
           created.push({
-            id: uid(), subjectId, topicId: topicId || undefined, kind: "file", fileKey: key, fileName: f.name,
+            id: uid(), subjectId, kind: "file", fileKey: key, fileName: f.name,
             fileSize: f.size, fileType: f.type, title: files.length === 1 && title.trim() ? title.trim() : f.name.replace(/\.[^.]+$/, ""),
             note: note || undefined, createdAt: new Date().toISOString()
           });
         }
       }
       if (created.length) {
-        update((d) => { d.materials.push(...created); });
+        update((d) => {
+          // Find or create the topic once, then attach it to everything just added.
+          const topicId = resolveTopic(d, subjectId, topicText);
+          d.materials.push(...created.map((m) => ({ ...m, topicId })));
+        });
         onDone();
       }
     } catch (err) {
@@ -214,10 +221,10 @@ function AddMaterial({ onDone }: { onDone: () => void }) {
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. 3Blue1Brown – Eigenvectors" />
           </label>
           <label className="field">Subject
-            <SubjectSelect value={subjectId} onChange={(v) => { setSubjectId(v); setTopicId(""); }} />
+            <SubjectSelect value={subjectId} onChange={(v) => { setSubjectId(v); setTopicText(""); }} />
           </label>
           <label className="field">Topic
-            <TopicSelect subjectId={subjectId} value={topicId} onChange={setTopicId} />
+            <TopicCombobox subjectId={subjectId} value={topicText} onChange={setTopicText} />
           </label>
           <label className="field" style={{ flexBasis: "100%" }}>Note (optional)
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why it's useful, which part to watch…" />

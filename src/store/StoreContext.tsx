@@ -11,6 +11,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { AppData } from "../types";
 import { createDefaultData } from "../lib/defaults";
 import { browserBackend, getBrowserFile, type Backend } from "./backend";
+import { tidyData } from "../lib/topics";
 
 export type SyncStatus = "saved" | "saving" | "offline";
 
@@ -84,7 +85,9 @@ export function StoreProvider({ children, backend = browserBackend }: { children
     let cancelled = false;
     (async () => {
       try {
-        const loaded = await backend.load();
+        // tidyData fills in anything missing from older versions of your data (never deletes).
+        const raw = await backend.load();
+        const loaded = raw ? tidyData(raw) : null;
         if (cancelled) return;
         if (loaded) {
           latest.current = loaded;
@@ -92,7 +95,8 @@ export function StoreProvider({ children, backend = browserBackend }: { children
           backend.cache?.(loaded);
           return;
         }
-        const first = (await importBrowserData(backend)) ?? createDefaultData();
+        const imported = await importBrowserData(backend);
+        const first = imported ? tidyData(imported) : createDefaultData();
         if (cancelled) return;
         setData(first);
         scheduleSave(first);
@@ -112,7 +116,8 @@ export function StoreProvider({ children, backend = browserBackend }: { children
       if (document.visibilityState !== "visible") return;
       if (dirty.current) return void flush();
       try {
-        const remote = await backend.load();
+        const fetched = await backend.load();
+        const remote = fetched ? tidyData(fetched) : null;
         if (remote && latest.current && remote.updatedAt > latest.current.updatedAt && !dirty.current) {
           latest.current = remote;
           setData(remote);
@@ -149,7 +154,9 @@ export function StoreProvider({ children, backend = browserBackend }: { children
   );
 
   const replaceAll = useCallback(
-    (next: AppData) => {
+    (incoming: AppData) => {
+      // Used when restoring a backup file, which may be from an older version.
+      const next = tidyData(incoming);
       next.updatedAt = new Date().toISOString();
       setData(next);
       scheduleSave(next);

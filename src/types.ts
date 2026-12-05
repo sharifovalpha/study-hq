@@ -33,6 +33,13 @@ export interface Topic {
   mastery: number;
   /** Every change to mastery, so past months can be scored fairly. */
   masteryLog: { date: string; value: number }[];
+  /** true = you created it (you can rename/delete it). Missing = built-in starter topic. */
+  custom?: boolean;
+  /**
+   * true = "deleted" but still used by old sessions/tests/materials/ratings.
+   * Hidden from suggestions and scores, but its name stays in your history.
+   */
+  archived?: boolean;
 }
 
 export type MaterialKind = "link" | "youtube" | "file";

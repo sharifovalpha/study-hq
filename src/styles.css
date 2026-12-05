@@ -133,6 +133,26 @@ form.form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .viewer-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
 .viewer iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 
+/* ---------- Topic combobox ---------- */
+.combo { position: relative; display: flex; }
+.combo input { flex: 1; padding-right: 30px; }
+.combo-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--muted); cursor: pointer; font: inherit; padding: 2px 4px; }
+.combo-list {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow-y: auto;
+  margin: 0; padding: 4px; list-style: none; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); color: var(--text); font-size: 0.9rem;
+}
+/* Wider than a narrow field, but never wider than a phone screen. */
+.combo-list { min-width: min(280px, calc(100vw - 32px)); }
+.combo-list li { padding: 7px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combo-list li.active, .combo-list li:hover { background: var(--bg); }
+.combo-new { color: var(--accent); }
+/* On phones: same width as the field, long names wrap instead of running off screen. */
+@media (max-width: 760px) {
+  .combo-list { min-width: 0; }
+  .combo-list li { white-space: normal; overflow-wrap: anywhere; }
+}
+
 /* ---------- Mastery dots ---------- */
 .mastery { display: flex; gap: 4px; }
 .mastery button { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; padding: 0; }

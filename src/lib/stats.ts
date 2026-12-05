@@ -50,7 +50,7 @@ export function goalProgress(data: AppData, goal: Goal): { value: number; progre
       label: tests.length ? `${value.toFixed(0)}% avg / ${goal.target}%` : `No tests yet / ${goal.target}%`
     };
   }
-  const topics = data.topics.filter((t) => !goal.subjectId || t.subjectId === goal.subjectId);
+  const topics = data.topics.filter((t) => !t.archived && (!goal.subjectId || t.subjectId === goal.subjectId));
   const value = topics.length ? topics.reduce((s, t) => s + masteryOn(t, end), 0) / topics.length : 0;
   return { value, progress: Math.min(1, value / goal.target), label: `${value.toFixed(1)} / ${goal.target} mastery` };
 }

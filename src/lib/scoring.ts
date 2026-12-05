@@ -104,7 +104,8 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
   const subjectScores: SubjectScore[] = data.subjects.map((subject) => {
     const tests = data.tests.filter((t) => t.subjectId === subject.id && inMonth(t.date));
     const sessions = data.sessions.filter((s) => s.subjectId === subject.id && inMonth(s.date));
-    const topics = data.topics.filter((t) => t.subjectId === subject.id);
+    // Archived topics are left out of mastery (their test results still count for the subject).
+    const topics = data.topics.filter((t) => t.subjectId === subject.id && !t.archived);
     const deadlines = data.deadlines.filter((d) => d.subjectId === subject.id && inMonth(d.dueDate));
 
     const hours = sessions.reduce((sum, s) => sum + s.minutes, 0) / 60;

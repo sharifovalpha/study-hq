@@ -68,23 +68,6 @@ export function SubjectSelect({
   );
 }
 
-/** A dropdown of topics within one subject. */
-export function TopicSelect({ subjectId, value, onChange }: { subjectId: string; value: string; onChange: (id: string) => void }) {
-  const { data } = useStore();
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Whole subject</option>
-      {data.topics
-        .filter((t) => t.subjectId === subjectId)
-        .map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-    </select>
-  );
-}
-
 export function Delta({ now, before }: { now: number | null; before: number | null }) {
   if (now === null || before === null) return null;
   const d = now - before;
