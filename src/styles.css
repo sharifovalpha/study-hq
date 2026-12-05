@@ -197,6 +197,25 @@ form.form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .topic-row { display: flex; gap: 10px; padding: 4px 0 4px 20px; font-size: 0.88rem; color: var(--muted); }
 
 /* ---------- Rivals ---------- */
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%; border: 3px solid; overflow: hidden; background: var(--panel-2); font-weight: 700; line-height: 1; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px; }
+.photo-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.hbar { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.hbar .track { flex: 1; height: 12px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.hbar .track > div { height: 100%; border-radius: 99px; }
+.hbar .num { min-width: 64px; text-align: right; font-weight: 600; }
+.talk { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
+.bubble { position: relative; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 0.9rem; }
+.bubble b { display: block; font-size: 0.75rem; margin-bottom: 2px; }
+.grid-scroll { overflow-x: auto; }
+.heat { border-collapse: separate; border-spacing: 3px; font-size: 0.75rem; }
+.heat th { color: var(--muted); font-weight: 500; padding: 0 2px; white-space: nowrap; }
+.heat td.cell { width: 34px; height: 30px; text-align: center; border-radius: 6px; color: var(--text); }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.stats-table th { text-align: right; color: var(--muted); font-weight: 500; padding: 6px 4px; }
+.stats-table td { text-align: right; padding: 6px 4px; border-top: 1px solid var(--line); }
+.stats-table th:first-child, .stats-table td:first-child { text-align: left; }
 .leader { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .leader:last-child { border-bottom: 0; }
 .leader .place { width: 22px; font-weight: 700; color: var(--muted); }

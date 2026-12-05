@@ -1,150 +1,261 @@
-// Rivals: race against simulated versions of yourself.
+// Rivals: race five unpredictable versions of yourself. Past and today only –
+// no predictions of the future.
 
-import { useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useEffect, useMemo, useState } from "react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStore } from "../store/StoreContext";
 import { PageHead, Panel } from "../components/ui";
-import { RIVALS, rivalActivity, simulateRace, type RivalId } from "../lib/rivals";
-import { addDays, niceDate, today } from "../lib/dates";
-import { hoursOn } from "../lib/stats";
+import RivalAvatar from "../components/RivalAvatar";
+import {
+  PEOPLE, RIVALS, headToHead, personColor, personName, personStats, raceTable, type PersonId
+} from "../lib/rivals";
+import { dailyTalk } from "../lib/trashTalk";
+import { niceDate, today, weekdayIndex } from "../lib/dates";
+import { formatHours } from "../lib/stats";
 
-const HORIZONS = [
-  { days: 30, label: "1 month" },
-  { days: 90, label: "3 months" },
-  { days: 365, label: "1 year" }
+const WINDOWS = [
+  { days: 7, label: "7 days" },
+  { days: 14, label: "14 days" },
+  { days: 30, label: "30 days" }
 ];
 
 export default function Rivals() {
   const { data } = useStore();
-  const [horizon, setHorizon] = useState(90);
-  const race = useMemo(() => simulateRace(data, horizon), [data, horizon]);
-  const [hidden, setHidden] = useState<Set<RivalId>>(new Set());
+  const [days, setDays] = useState(7);
+  const [hidden, setHidden] = useState<Set<PersonId>>(new Set());
 
-  const now = race.rows[race.todayIndex];
-  const end = race.rows[race.rows.length - 1];
+  // Re-draw every minute so rivals' "so far today" hours keep building up.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  // Today's leaderboard.
-  const standings = RIVALS.filter((r) => r.id !== "trend")
-    .map((r) => ({ ...r, skill: (now as unknown as Record<string, number>)[r.id] ?? 0 }))
-    .sort((a, b) => b.skill - a.skill);
-  const myPlace = standings.findIndex((s) => s.id === "you") + 1;
+  const table = useMemo(() => raceTable(data, days, now), [data, days, now]);
+  const grid = useMemo(() => raceTable(data, 14, now), [data, now]);
+  const stats = useMemo(() => personStats(data, table), [data, table]);
+  const talk = useMemo(() => dailyTalk(data), [data]);
 
-  // Where everyone ends up at the horizon.
-  const future = RIVALS.filter((r) => r.id !== "you")
-    .map((r) => ({ ...r, skill: (end as unknown as Record<string, number>)[r.id] ?? 0 }))
-    .sort((a, b) => b.skill - a.skill);
+  const last = table.dates.length - 1;
+  const todayFree = data.settings.availability[weekdayIndex(today())];
 
-  const yesterday = addDays(today(), -1);
-  const feed = rivalActivity(data, yesterday);
-  const myYesterday = hoursOn(data, yesterday);
+  // Line chart rows: a shared start line at 0 h, then one row per date with
+  // each person's running total – so everyone starts the race together.
+  const startRow: Record<string, string | number> = { date: "start" };
+  for (const p of PEOPLE) startRow[p] = 0;
+  const chartRows = [startRow, ...table.dates.map((date, i) => {
+    const row: Record<string, string | number> = { date };
+    for (const p of PEOPLE) row[p] = table.cumulative[p][i];
+    return row;
+  })];
+  const lastRow = chartRows.length - 1;
 
-  const chartData = race.rows.filter((_, i) => i % Math.max(1, Math.floor(race.rows.length / 120)) === 0 || i === race.todayIndex);
-  const trendInfo = RIVALS.find((r) => r.id === "trend")!;
-  const trendEnd = end.trend ?? 0;
-  const perfectEnd = end.perfect;
+  // End markers: if two people finish close together, shift the later ones
+  // sideways so the markers don't sit on top of each other.
+  const visible = PEOPLE.filter((p) => !hidden.has(p));
+  const finals = visible.map((p) => ({ p, v: table.cumulative[p][last] ?? 0 })).sort((a, b) => b.v - a.v);
+  const top = Math.max(1, ...finals.map((f) => f.v));
+  const markerShift: Partial<Record<PersonId, number>> = {};
+  let group = 0;
+  finals.forEach((f, i) => {
+    const closeToPrevious = i > 0 && finals[i - 1].v - f.v < top * 0.08;
+    group = closeToPrevious ? group + 1 : 0;
+    markerShift[f.p] = -group * 22; // step left: 0, −22, −44 px…
+  });
 
-  const toggle = (id: RivalId) =>
+  const toggle = (id: PersonId) =>
     setHidden((h) => {
       const n = new Set(h);
       n.has(id) ? n.delete(id) : n.add(id);
       return n;
     });
 
+  const youTotal = stats.find((s) => s.id === "you")!.total;
+  const maxTotal = Math.max(1, ...stats.map((s) => s.total));
+  const todayMax = Math.max(todayFree, 0.5, ...PEOPLE.map((p) => table.daily[p][last] ?? 0));
+
   return (
     <>
-      <PageHead title="Rivals" subtitle="Versions of you, racing in real time. They never take a day off unless their personality says so.">
+      <PageHead title="Rivals" subtitle="Five versions of you. Unpredictable day to day, but each has its own level.">
         <div className="tabs" style={{ margin: 0 }}>
-          {HORIZONS.map((h) => (
-            <button key={h.days} className={horizon === h.days ? "active" : ""} onClick={() => setHorizon(h.days)}>{h.label}</button>
+          {WINDOWS.map((w) => (
+            <button key={w.days} className={days === w.days ? "active" : ""} onClick={() => setDays(w.days)}>{w.label}</button>
           ))}
         </div>
       </PageHead>
 
-      <div className="grid three" style={{ marginBottom: 16 }}>
-        <Panel><div className="stat"><div className="value">#{myPlace} <span className="muted small">of {standings.length}</span></div><div className="label">Your place today</div></div></Panel>
-        <Panel><div className="stat"><div className="value">{Math.round(race.recentEffort * 100)}%</div><div className="label">Your effort, last 30 days (of free hours used)</div></div></Panel>
-        <Panel><div className="stat"><div className="value" style={{ color: trendInfo.color }}>{race.recentDays < 3 ? "…" : Math.round(trendEnd)}</div><div className="label">{race.recentDays < 3 ? `Trend You needs 3 days of data (has ${race.recentDays})` : `Trend You in ${HORIZONS.find((h) => h.days === horizon)?.label} (Perfect You: ${Math.round(perfectEnd)})`}</div></div></Panel>
+      <div className="grid two" style={{ marginBottom: 16 }}>
+        {/* 1. Today, live */}
+        <Panel title="Today so far">
+          {PEOPLE.map((p) => {
+            const h = table.daily[p][last] ?? 0;
+            return (
+              <div key={p} className="hbar">
+                <RivalAvatar id={p} size={34} />
+                <div className="grow">
+                  <div className="small">{personName(p)}</div>
+                  <div className="track"><div style={{ width: `${(h / todayMax) * 100}%`, background: personColor(p) }} /></div>
+                </div>
+                <span className="num">{formatHours(h)}</span>
+              </div>
+            );
+          })}
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            Your free time today: {todayFree} h. Rivals' hours build up through the day, each on their own schedule.
+          </p>
+        </Panel>
+
+        {/* 2. Trash talk */}
+        <Panel title="Today's trash talk">
+          {talk.map((t) => (
+            <div key={t.id} className="talk">
+              <RivalAvatar id={t.id} size={34} />
+              <div className="bubble">
+                <b style={{ color: personColor(t.id) }}>{personName(t.id)}</b>
+                {t.text}
+              </div>
+            </div>
+          ))}
+        </Panel>
       </div>
 
-      <Panel title="The race">
+      {/* 3. The race: running totals */}
+      <Panel title={`The race: total hours, last ${days} days`}>
         <div className="row" style={{ marginBottom: 10, gap: 6 }}>
-          {RIVALS.map((r) => (
-            <button key={r.id} className="btn small" onClick={() => toggle(r.id)} style={{ opacity: hidden.has(r.id) ? 0.4 : 1 }}>
-              <span className="dot" style={{ background: r.color }} />{r.name}
+          {PEOPLE.map((p) => (
+            <button key={p} className="btn small" onClick={() => toggle(p)} style={{ opacity: hidden.has(p) ? 0.35 : 1 }}
+              aria-pressed={!hidden.has(p)}>
+              <span className="dot" style={{ background: personColor(p) }} />{personName(p)}
             </button>
           ))}
         </div>
-        <div style={{ width: "100%", height: 320 }}>
+        <div style={{ width: "100%", height: 300 }}>
           <ResponsiveContainer>
-            <LineChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+            <LineChart data={chartRows} margin={{ top: 10, right: 34, left: -18, bottom: 0 }}>
               <CartesianGrid stroke="#26324d" strokeDasharray="3 3" />
-              <XAxis dataKey="date" tickFormatter={niceDate} stroke="#8b96ad" fontSize={12} minTickGap={40} />
-              <YAxis domain={[0, 100]} stroke="#8b96ad" fontSize={12} />
+              <XAxis dataKey="date" tickFormatter={(d) => (d === "start" ? "Start" : niceDate(String(d)))} stroke="#8b96ad" fontSize={12} minTickGap={24} />
+              <YAxis stroke="#8b96ad" fontSize={12} unit="h" />
               <Tooltip
-                labelFormatter={(d) => niceDate(String(d))}
-                formatter={(v: number, name: string) => [Math.round(v * 10) / 10, RIVALS.find((r) => r.id === name)?.name ?? name]}
-                contentStyle={{ background: "#131c31", border: "1px solid #26324d" }}
+                labelFormatter={(d) => (d === "start" ? "Start of window" : niceDate(String(d)) + (d === today() ? " (so far)" : ""))}
+                formatter={(v: number, id: string) => [`${v} h`, personName(id as PersonId)]}
+                itemSorter={(item) => -(item.value as number)}
+                contentStyle={{ background: "#131c31", border: "1px solid #26324d", borderRadius: 10 }}
               />
-              <ReferenceLine x={race.rows[race.todayIndex].date} stroke="#8b96ad" strokeDasharray="4 4" label={{ value: "today", fill: "#8b96ad", fontSize: 12, position: "insideTopLeft" }} />
-              {RIVALS.filter((r) => !hidden.has(r.id)).map((r) => (
-                <Line key={r.id} dataKey={r.id} stroke={r.color} dot={false} isAnimationActive={false}
-                  strokeWidth={r.id === "you" ? 3 : r.id === "trend" ? 2.5 : 1.5}
-                  strokeDasharray={r.id === "trend" ? "6 4" : undefined} connectNulls />
+              {PEOPLE.filter((p) => !hidden.has(p)).map((p) => (
+                <Line key={p} dataKey={p} stroke={personColor(p)} isAnimationActive={false}
+                  strokeWidth={p === "you" ? 4 : 2}
+                  dot={false}
+                  // A small labelled marker at the end of each line, so you can tell who is who.
+                  label={(props: { index?: number; x?: number; y?: number }) =>
+                    props.index === lastRow && props.x !== undefined && props.y !== undefined ? (
+                      <g key={p} transform={`translate(${markerShift[p] ?? 0}, 0)`}>
+                        <circle cx={props.x} cy={props.y} r={9} fill={personColor(p)} stroke="#0b1120" strokeWidth={1.5} />
+                        <text x={props.x} y={props.y} dy={3.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="#0b1120">
+                          {p === "you" ? "You" : personName(p)[0]}
+                        </text>
+                      </g>
+                    ) : <g key={`${p}-${props.index}`} />
+                  }
+                />
               ))}
             </LineChart>
           </ResponsiveContainer>
         </div>
         <p className="small muted" style={{ marginBottom: 0 }}>
-          Skill (0–100) grows with study and slows as you get better; everyone forgets a little every day.
-          Rest days (0 free hours in your Plan) count for everyone. Rivals do their day's work first thing in the morning, so you start each day catching up. The dashed blue line continues your last 30 days.
+          Each line is a running total: the steeper it climbs, the more that person studied. Tap a name to hide or show it.
         </p>
       </Panel>
 
       <div className="grid two" style={{ marginTop: 16 }}>
-        <Panel title="Leaderboard today">
-          {standings.map((s, i) => (
-            <div key={s.id} className={`leader ${s.id === "you" ? "me" : ""}`}>
-              <span className="place">{i + 1}</span>
-              <span className="dot" style={{ background: s.color }} />
+        {/* 4. Standings */}
+        <Panel title={`Standings: last ${days} days`}>
+          {stats.map((s, i) => (
+            <div key={s.id} className="hbar">
+              <span className="muted" style={{ width: 16 }}>{i + 1}</span>
+              <RivalAvatar id={s.id} size={30} />
               <div className="grow">
-                <div>{s.name}</div>
-                <div className="small muted">{s.description}</div>
+                <div className="small">{personName(s.id)}</div>
+                <div className="track"><div style={{ width: `${(s.total / maxTotal) * 100}%`, background: personColor(s.id) }} /></div>
               </div>
-              <span className="rating">{s.skill.toFixed(1)}</span>
+              <span className="num">
+                {formatHours(s.total)}
+                {s.id !== "you" && (
+                  <div className="small muted" style={{ fontWeight: 400 }}>
+                    {s.total > youTotal ? `+${(s.total - youTotal).toFixed(1)} h` : s.total < youTotal ? `−${(youTotal - s.total).toFixed(1)} h` : "tied"}
+                  </div>
+                )}
+              </span>
             </div>
           ))}
         </Panel>
-        <div className="stack" style={{ gap: 16 }}>
-          <Panel title={`Yesterday (${niceDate(yesterday)})`}>
-            {yesterday < data.settings.startDate ? <div className="empty">The race started today. Come back tomorrow to see who did what.</div> : <>
-            <div className="leader me">
-              <span className="dot" style={{ background: "#f8fafc" }} />
-              <div className="grow">You</div>
-              <span>{myYesterday.toFixed(1)} h</span>
-            </div>
-            {feed.map((f) => {
-              const r = RIVALS.find((x) => x.id === f.id)!;
-              return (
-                <div key={f.id} className="leader">
-                  <span className="dot" style={{ background: r.color }} />
-                  <div className="grow">{r.name}</div>
-                  <span className={f.hours > myYesterday ? "" : "muted"}>{f.hours === 0 ? "skipped" : `${f.hours} h`}</span>
-                </div>
-              );
-            })}</>}
-          </Panel>
-          <Panel title={`In ${HORIZONS.find((h) => h.days === horizon)?.label}`}>
-            {future.map((f, i) => (
-              <div key={f.id} className={`leader ${f.id === "trend" ? "me" : ""}`}>
-                <span className="place">{i + 1}</span>
-                <span className="dot" style={{ background: f.color }} />
-                <div className="grow">{f.name}</div>
-                <span className="rating">{f.skill.toFixed(1)}</span>
-              </div>
-            ))}
-          </Panel>
-        </div>
+
+        {/* 5. Stats */}
+        <Panel title="Stats">
+          <div className="grid-scroll">
+            <table className="stats-table">
+              <thead>
+                <tr><th>Who</th><th>Avg/day</th><th>Best day</th><th>Days off</th><th>You beat them</th></tr>
+              </thead>
+              <tbody>
+                {stats.map((s) => {
+                  const h2h = s.id === "you" ? null : headToHead(table, s.id);
+                  return (
+                    <tr key={s.id}>
+                      <td><span className="dot" style={{ background: personColor(s.id), marginRight: 6 }} />{personName(s.id)}</td>
+                      <td>{s.average.toFixed(1)} h</td>
+                      <td>{s.best.toFixed(1)} h</td>
+                      <td>{s.daysOff}</td>
+                      <td>{h2h ? `${h2h.wins} of ${h2h.days} days` : "–"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            "Days off" counts finished days with free time planned but nothing studied. Today isn't counted until it's over.
+          </p>
+        </Panel>
       </div>
+
+      {/* 6. Last 14 days grid */}
+      <div style={{ marginTop: 16 }}>
+        <Panel title="Last 14 days, hour by hour">
+          <div className="grid-scroll">
+            <table className="heat">
+              <thead>
+                <tr>
+                  <th />
+                  {grid.dates.map((d) => (
+                    <th key={d}>{d === today() ? "Today" : niceDate(d)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PEOPLE.map((p) => {
+                  const max = Math.max(1, ...PEOPLE.flatMap((q) => grid.daily[q]));
+                  return (
+                    <tr key={p}>
+                      <th style={{ textAlign: "left" }}>
+                        <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><RivalAvatar id={p} size={22} />{personName(p)}</span>
+                      </th>
+                      {grid.daily[p].map((h, i) => (
+                        <td key={i} className="cell"
+                          title={`${personName(p)} · ${niceDate(grid.dates[i])}: ${h} h`}
+                          // Darker = more hours. The person's own colour, mixed with the background.
+                          style={{ background: h === 0 ? "var(--bg)" : `color-mix(in srgb, ${personColor(p)} ${15 + Math.round((h / max) * 70)}%, var(--bg))` }}>
+                          {h === 0 ? "–" : h.toFixed(1)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      </div>
+      <p className="small muted">{RIVALS.map((r) => `${r.name}: ${r.description}`).join(" · ")}</p>
     </>
   );
 }

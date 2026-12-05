@@ -1,6 +1,6 @@
 import type { AppData, Subject, Topic, Track } from "../types";
 import { today } from "./dates";
-import { uid } from "./id";
+import { newSeed, uid } from "./id";
 
 // Starter content so the app is useful on day one. Everything can be edited.
 
@@ -52,7 +52,7 @@ export function createDefaultData(): AppData {
   return {
     version: 1,
     updatedAt: new Date().toISOString(),
-    settings: { playerName: "Me", startDate: today(), availability: [3, 3, 3, 3, 2, 5, 4] },
+    settings: { rivalSeed: newSeed(), playerName: "Me", startDate: today(), availability: [3, 3, 3, 3, 2, 5, 4] },
     tracks,
     subjects,
     topics,

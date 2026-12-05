@@ -8,6 +8,8 @@ import { today } from "../lib/dates";
 import { createDefaultData } from "../lib/defaults";
 import type { AppData } from "../types";
 import { supabase } from "../lib/supabase";
+import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
+import { PEOPLE, personName, type PersonId } from "../lib/rivals";
 import {
   activeTopics, archivedTopics, cleanTopicName, describeUsage, findTopic, removeTopic, renameTopic, resolveTopic, topicUsage
 } from "../lib/topics";
@@ -82,6 +84,8 @@ export default function Settings() {
             </div>
           ))}
         </Panel>
+
+        <RivalPhotos />
 
         <Panel title="Account">
           <div className="row between">
@@ -247,5 +251,72 @@ function TopicNameInput({ topicId, name }: { topicId: string; name: string }) {
       onBlur={commit}
       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(name); }}
     />
+  );
+}
+
+/**
+ * Rival photos: one slot for you and one per rival. Photos are shrunk to a
+ * small square and stored PRIVATELY in your Supabase storage.
+ */
+function RivalPhotos() {
+  const { data, update, backend } = useStore();
+  const [busy, setBusy] = useState<PersonId | null>(null);
+
+  const upload = async (id: PersonId, file: File) => {
+    if (!file.type.startsWith("image/")) return alert("Please choose an image file.");
+    setBusy(id);
+    try {
+      const photo = await squarePhoto(file);
+      const key = `photo-${id}-${uid()}.jpg`;
+      await backend.putFile(key, photo);
+      const old = data.settings.photos?.[id];
+      update((d) => { d.settings.photos = { ...d.settings.photos, [id]: key }; });
+      if (old) {
+        forgetFileUrl(old);
+        backend.deleteFile(old).catch(() => undefined); // tidy up the replaced photo
+      }
+    } catch (e) {
+      alert(`Could not upload the photo: ${(e as Error).message}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = (id: PersonId) => {
+    const key = data.settings.photos?.[id];
+    if (!key || !confirm(`Remove the photo for ${personName(id)}?`)) return;
+    update((d) => {
+      const photos = { ...d.settings.photos };
+      delete photos[id];
+      d.settings.photos = photos;
+    });
+    forgetFileUrl(key);
+    backend.deleteFile(key).catch(() => undefined);
+  };
+
+  return (
+    <Panel title="Rival photos">
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Add a photo for you and each rival. They're stored privately in your own cloud storage, cropped to a square.
+      </p>
+      <div className="photo-grid">
+        {PEOPLE.map((id) => (
+          <div key={id} className="photo-slot">
+            <RivalAvatar id={id} size={72} />
+            <div className="small">{personName(id)}</div>
+            <div className="row" style={{ gap: 4, justifyContent: "center" }}>
+              <label className="btn small" style={{ cursor: "pointer" }}>
+                {busy === id ? "Uploading…" : data.settings.photos?.[id] ? "Change" : "Upload"}
+                <input type="file" accept="image/*" hidden disabled={busy !== null}
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(id, f); }} />
+              </label>
+              {data.settings.photos?.[id] && (
+                <button className="btn ghost small danger" aria-label={`Remove photo for ${personName(id)}`} onClick={() => remove(id)}>✕</button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }

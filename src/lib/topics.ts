@@ -16,7 +16,7 @@
 
 import type { AppData, Topic } from "../types";
 import { STARTER_TOPICS } from "./defaults";
-import { uid } from "./id";
+import { newSeed, uid } from "./id";
 
 /** Tidy a name for display: trim the ends and squash repeated spaces. "  Fourier   series " → "Fourier series". */
 export function cleanTopicName(name: string): string {
@@ -137,11 +137,13 @@ export function renameTopic(draft: AppData, topicId: string, newName: string): s
  *  - Older topics without a mastery history get an empty one.
  *  - Topics that are not one of the original starter topics are marked as
  *    yours ("custom"), so you can rename/delete them.
- *  - Missing settings get sensible defaults.
+ *  - Missing settings get sensible defaults (including your secret rival seed).
  */
 export function tidyData(input: AppData): AppData {
   const data = structuredClone(input);
   data.settings.playerName ??= "Me";
+  // Older data has no rival seed yet: create one (it is saved right away, see StoreContext).
+  data.settings.rivalSeed ??= newSeed();
   for (const topic of data.topics) {
     if (!Array.isArray(topic.masteryLog)) topic.masteryLog = [];
     if (typeof topic.mastery !== "number") topic.mastery = 0;

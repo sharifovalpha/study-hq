@@ -6,7 +6,7 @@ import { PageHead, Panel, ProgressBar } from "../components/ui";
 import { daysBetween, monthKey, niceDate, today, weekdayIndex } from "../lib/dates";
 import { formatHours, goalPace, goalProgress, hoursOn, streak, subjectColor, subjectName } from "../lib/stats";
 import { scoreMonth } from "../lib/scoring";
-import { RIVALS, simulateRace } from "../lib/rivals";
+import { personName, personStats, raceTable } from "../lib/rivals";
 
 export default function Home({ go }: { go: (page: any) => void }) {
   const { data } = useStore();
@@ -14,10 +14,8 @@ export default function Home({ go }: { go: (page: any) => void }) {
   const studied = hoursOn(data, t);
   const free = data.settings.availability[weekdayIndex(t)];
   const card = useMemo(() => scoreMonth(data, monthKey(t)), [data, t]);
-  const race = useMemo(() => simulateRace(data, 0), [data]);
-
-  const now = race.rows[race.todayIndex] as unknown as Record<string, number>;
-  const ranked = RIVALS.filter((r) => r.id !== "trend").map((r) => ({ ...r, skill: now[r.id] ?? 0 })).sort((a, b) => b.skill - a.skill);
+  // Your place among the rivals: total hours over the last 7 days (today so far).
+  const ranked = useMemo(() => personStats(data, raceTable(data, 7)), [data]);
   const place = ranked.findIndex((r) => r.id === "you");
   const ahead = place > 0 ? ranked[place - 1] : null;
 
@@ -50,7 +48,7 @@ export default function Home({ go }: { go: (page: any) => void }) {
           <div className="stat" onClick={() => go("rivals")} style={{ cursor: "pointer" }}>
             <div className="value">#{place + 1} <span className="muted small">of {ranked.length}</span></div>
             <div className="label">
-              {ahead ? `${ahead.name} is ${(ahead.skill - ranked[place].skill).toFixed(1)} ahead →` : "You lead every rival →"}
+              {ahead ? `${personName(ahead.id)} is ${(ahead.total - ranked[place].total).toFixed(1)} h ahead this week →` : "You lead every rival this week →"}
             </div>
           </div>
         </Panel>

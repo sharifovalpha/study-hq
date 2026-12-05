@@ -127,6 +127,13 @@ export interface Settings {
   /** The day you started using the app; rivals start racing from here. */
   startDate: string;
   availability: WeeklyAvailability;
+  /**
+   * Secret random text that drives your rivals' unpredictable behaviour.
+   * Created automatically once; the same seed always gives the same rivals.
+   */
+  rivalSeed?: string;
+  /** Your uploaded photos: "you" or a rival id → the file's storage key. */
+  photos?: Partial<Record<"you" | "below" | "near" | "perfect" | "above" | "far", string>>;
 }
 
 export interface AppData {

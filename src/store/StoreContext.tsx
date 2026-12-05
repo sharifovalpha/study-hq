@@ -93,6 +93,9 @@ export function StoreProvider({ children, backend = browserBackend }: { children
           latest.current = loaded;
           setData(loaded);
           backend.cache?.(loaded);
+          // A brand-new rival seed was just created: save it now, so your other
+          // device picks up the SAME seed instead of inventing its own.
+          if (!raw!.settings.rivalSeed) scheduleSave(loaded);
           return;
         }
         const imported = await importBrowserData(backend);
