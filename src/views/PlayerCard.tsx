@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useStore } from "../store/StoreContext";
 import { Delta, PageHead, Panel } from "../components/ui";
 import { monthKey, monthLabel, prevMonth, today } from "../lib/dates";
-import { PART_LABELS, PART_WEIGHTS, scoreMonth, type Part } from "../lib/scoring";
+import { PART_LABELS, PARTS, scoreMonth, weightsFor, type Part } from "../lib/scoring";
 import { formatHours } from "../lib/stats";
 
 function tier(r: number | null) {
@@ -17,10 +17,11 @@ function tier(r: number | null) {
 }
 
 const PART_NAMES: Record<Part, string> = {
-  results: "Results – average test %",
-  mastery: "Mastery – average topic level",
+  results: "Results – test %, longer sessions count more",
+  mastery: "Mastery – average topic level (set by tests when you have them)",
   consistency: "Consistency – hours vs weekly target",
-  deadlines: "Deadlines – finished on time"
+  deadlines: "Deadlines – finished on time",
+  goals: "Goals – progress vs where you should be by now"
 };
 
 export default function PlayerCard() {
@@ -73,7 +74,7 @@ export default function PlayerCard() {
             </div>
             <div className="pc-name">{data.settings.playerName}</div>
             <div className="pc-attrs">
-              {(Object.keys(PART_LABELS) as Part[]).map((p) => (
+              {PARTS.map((p) => (
                 <div key={p}><span>{card.parts[p] ?? "–"}</span><span>{PART_LABELS[p]}</span></div>
               ))}
             </div>
@@ -110,7 +111,7 @@ export default function PlayerCard() {
                       {open === s.subject.id && (
                         <div style={{ paddingBottom: 8 }}>
                           <div className="topic-row" style={{ flexWrap: "wrap", gap: 14 }}>
-                            {(Object.keys(PART_LABELS) as Part[]).map((p) => (
+                            {PARTS.map((p) => (
                               <span key={p}>{PART_LABELS[p]} <b style={{ color: "var(--text)" }}>{s.parts[p] === null ? "–" : Math.round(s.parts[p]!)}</b></span>
                             ))}
                           </div>
@@ -130,9 +131,12 @@ export default function PlayerCard() {
           </Panel>
           <Panel title="How the rating works">
             <div className="small muted stack" style={{ gap: 4 }}>
-              {(Object.keys(PART_WEIGHTS) as Part[]).map((p) => (
-                <div key={p}><b style={{ color: "var(--text)" }}>{PART_LABELS[p]}</b> {PART_NAMES[p]} ({PART_WEIGHTS[p] * 100}%)</div>
+              {PARTS.filter((p) => weightsFor(month)[p] > 0).map((p) => (
+                <div key={p}><b style={{ color: "var(--text)" }}>{PART_LABELS[p]}</b> {PART_NAMES[p]} ({Math.round(weightsFor(month)[p] * 100)}%)</div>
               ))}
+              {card.rules === "v1" && (
+                <div style={{ marginTop: 6 }}>This month is scored with the original rules (before December 2026), so it never changes.</div>
+              )}
               <div style={{ marginTop: 6 }}>
                 Parts with no data that month are skipped, not counted as zero. Subjects combine into tracks by weekly target hours;
                 tracks combine into Overall by track weight (University counts most). Change weights in Settings.

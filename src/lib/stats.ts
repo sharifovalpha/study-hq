@@ -2,7 +2,7 @@
 
 import type { AppData, Goal } from "../types";
 import { addDays, daysBetween, startOfWeek, today, weekdayIndex } from "./dates";
-import { masteryOn } from "./scoring";
+import { masteryOn, weightedTestAverage } from "./sessions";
 
 export function hoursOn(data: AppData, date: string): number {
   return data.sessions.filter((s) => s.date === date).reduce((sum, s) => sum + s.minutes, 0) / 60;
@@ -33,8 +33,12 @@ export function subjectColor(data: AppData, id?: string): string {
 }
 
 /** Current value and 0–1 progress of a goal. */
-export function goalProgress(data: AppData, goal: Goal): { value: number; progress: number; label: string } {
-  const end = goal.deadline < today() ? goal.deadline : today();
+/**
+ * Current value and 0–1 progress of a goal, measured up to `asOf` (default: today).
+ * Score goals use the minute-weighted test average, like the player card.
+ */
+export function goalProgress(data: AppData, goal: Goal, asOf: string = today()): { value: number; progress: number; label: string } {
+  const end = goal.deadline < asOf ? goal.deadline : asOf;
   if (goal.metric === "hours") {
     const value = hoursBetween(data, goal.startDate, end, goal.subjectId);
     return { value, progress: Math.min(1, value / goal.target), label: `${value.toFixed(1)} / ${goal.target} h` };
@@ -43,7 +47,7 @@ export function goalProgress(data: AppData, goal: Goal): { value: number; progre
     const tests = data.tests.filter(
       (t) => t.date >= goal.startDate && t.date <= end && (!goal.subjectId || t.subjectId === goal.subjectId)
     );
-    const value = tests.length ? (tests.reduce((s, t) => s + t.score / t.maxScore, 0) / tests.length) * 100 : 0;
+    const value = weightedTestAverage(data, tests) ?? 0;
     return {
       value,
       progress: Math.min(1, value / goal.target),
@@ -56,6 +60,24 @@ export function goalProgress(data: AppData, goal: Goal): { value: number; progre
 }
 
 /** Is a goal on pace? Compares progress with how much of the time has passed. */
+/**
+ * A goal's score (0–100) at a date, for the player card's GOL part:
+ * progress compared with where you should be by then.
+ *   - finished → 100
+ *   - half the time gone and half done → 100 (on pace)
+ *   - deadline passed at 60% done → 60 (partial credit)
+ * Returns null on the goal's first day (nothing is expected yet).
+ */
+export function goalScore(data: AppData, goal: Goal, asOf: string): number | null {
+  const { progress } = goalProgress(data, goal, asOf);
+  if (progress >= 1) return 100;
+  const total = Math.max(1, daysBetween(goal.startDate, goal.deadline));
+  const elapsed = Math.min(total, Math.max(0, daysBetween(goal.startDate, asOf)));
+  const expected = elapsed / total;
+  if (expected <= 0) return null;
+  return Math.min(1, progress / expected) * 100;
+}
+
 export function goalPace(data: AppData, goal: Goal): "done" | "ahead" | "behind" | "missed" {
   const { progress } = goalProgress(data, goal);
   if (progress >= 1) return "done";

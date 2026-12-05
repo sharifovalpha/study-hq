@@ -157,6 +157,11 @@ form.form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .mastery { display: flex; gap: 4px; }
 .mastery button { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; padding: 0; }
 .mastery button.on { background: var(--accent); border-color: var(--accent); }
+/* Read-only mastery dots (Topic mastery overview). */
+.mastery-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); display: inline-block; }
+.mastery-dot.on { background: var(--accent); border-color: var(--accent); }
+/* The "Mastery → 4/5, set automatically" box in the session form. */
+.mastery-auto { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 0.88rem; }
 
 /* ---------- Player card ---------- */
 .card-wrap { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 20px; align-items: start; }

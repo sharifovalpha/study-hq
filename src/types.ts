@@ -24,6 +24,17 @@ export interface Subject {
   weeklyTargetHours: number;
 }
 
+/** One mastery rating of a topic. */
+export interface MasteryEntry {
+  date: string;
+  /** 0–5 */
+  value: number;
+  /** The study session this rating came from (missing for ratings made before sessions carried them). */
+  sessionId?: ID;
+  /** "test" = worked out from your test results; "manual" = you picked it. Missing = older rating. */
+  source?: "test" | "manual";
+}
+
 /** A topic inside a subject, e.g. "Eigenvalues". mastery is 0–5. */
 export interface Topic {
   id: ID;
@@ -32,7 +43,7 @@ export interface Topic {
   /** Current mastery, 0 (not started) to 5 (could teach it). */
   mastery: number;
   /** Every change to mastery, so past months can be scored fairly. */
-  masteryLog: { date: string; value: number }[];
+  masteryLog: MasteryEntry[];
   /** true = you created it (you can rename/delete it). Missing = built-in starter topic. */
   custom?: boolean;
   /**
@@ -103,6 +114,8 @@ export interface TestResult {
   date: string;
   score: number;
   maxScore: number;
+  /** The study session this test was logged with. Missing = older, separately entered test. */
+  sessionId?: ID;
 }
 
 /** Free study hours per weekday. Index 0 = Monday … 6 = Sunday. */

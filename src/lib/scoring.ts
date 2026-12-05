@@ -1,34 +1,54 @@
 // ---------------------------------------------------------------------------
 // Player card scoring.
 //
-// Every subject gets four sub-scores (each 0–100) for a given month:
-//   RES  Results      – average % on tests that month           (weight 40%)
-//   MAS  Mastery      – average topic mastery at month end       (weight 20%)
-//   CON  Consistency  – hours studied vs your weekly target      (weight 25%)
-//   DDL  Deadlines    – share of deadlines finished on time      (weight 15%)
+// Every subject gets sub-scores (each 0–100) for a given month:
+//   RES  Results      – test %, weighted by session minutes
+//   MAS  Mastery      – average topic mastery at month end
+//   CON  Consistency  – hours studied vs your weekly target
+//   DDL  Deadlines    – share of deadlines finished on time
+//   GOL  Goals        – goal progress vs where you should be by now
+//
+// Two rule sets, so changing the rules never rewrites your past:
+//   - before December 2026 ("v1"): the original rules – simple test average,
+//     no GOL, weights RES 40 / MAS 20 / CON 25 / DDL 15.
+//   - from December 2026 ("v2"): minute-weighted tests, GOL added,
+//     weights RES 35 / MAS 20 / CON 20 / DDL 15 / GOL 10.
+//
 // A sub-score with no data (e.g. no tests that month) is left out and the
 // other weights are scaled up, so missing data never counts as a zero.
 // Topic → Subject → Track → Overall are then combined as weighted averages.
 // ---------------------------------------------------------------------------
 
-import type { AppData, Subject, Topic } from "../types";
+import type { AppData, Subject, TestResult, Topic } from "../types";
 import { daysBetween, monthEnd, monthStart, today } from "./dates";
+import { masteryOn, testPercent, weightedTestAverage } from "./sessions";
+import { goalScore } from "./stats";
 
-export type Part = "results" | "mastery" | "consistency" | "deadlines";
+// Kept here too so older imports (`import { masteryOn } from "./scoring"`) still work.
+export { masteryOn };
 
-export const PART_WEIGHTS: Record<Part, number> = {
-  results: 0.4,
-  mastery: 0.2,
-  consistency: 0.25,
-  deadlines: 0.15
-};
+export type Part = "results" | "mastery" | "consistency" | "deadlines" | "goals";
+
+/** The first month scored with the new (v2) rules. */
+export const V2_FROM_MONTH = "2026-12";
+
+const WEIGHTS_V1: Record<Part, number> = { results: 0.4, mastery: 0.2, consistency: 0.25, deadlines: 0.15, goals: 0 };
+const WEIGHTS_V2: Record<Part, number> = { results: 0.35, mastery: 0.2, consistency: 0.2, deadlines: 0.15, goals: 0.1 };
+
+/** The weights used for a month ("2026-11" → old rules, "2026-12" onwards → new rules). */
+export function weightsFor(month: string): Record<Part, number> {
+  return month >= V2_FROM_MONTH ? WEIGHTS_V2 : WEIGHTS_V1;
+}
 
 export const PART_LABELS: Record<Part, string> = {
   results: "RES",
   mastery: "MAS",
   consistency: "CON",
-  deadlines: "DDL"
+  deadlines: "DDL",
+  goals: "GOL"
 };
+
+export const PARTS: Part[] = ["results", "mastery", "consistency", "deadlines", "goals"];
 
 export type Parts = Record<Part, number | null>;
 
@@ -58,6 +78,8 @@ export interface MonthCard {
   parts: Parts;
   tracks: TrackScore[];
   totalHours: number;
+  /** Which rule set was used for this month. */
+  rules: "v1" | "v2";
 }
 
 /** Weighted average that skips missing (null) values. Returns null if nothing is left. */
@@ -78,16 +100,17 @@ export function toRating(score: number | null): number | null {
   return Math.max(1, Math.min(99, Math.round(score)));
 }
 
-/** Topic mastery (0–5) as it was on a given date, using the change log. */
-export function masteryOn(topic: Topic, date: string): number {
-  let value = 0;
-  for (const entry of topic.masteryLog) {
-    if (entry.date <= date) value = entry.value;
-  }
-  return value;
+/** Average test % for a set of tests, using the rules of that month. */
+function testsAverage(data: AppData, tests: TestResult[], v2: boolean): number | null {
+  if (tests.length === 0) return null;
+  if (v2) return weightedTestAverage(data, tests);
+  // v1: every test counts the same (the original rule).
+  return tests.reduce((sum, t) => sum + testPercent(t), 0) / tests.length;
 }
 
 export function scoreMonth(data: AppData, month: string, now: string = today()): MonthCard {
+  const v2 = month >= V2_FROM_MONTH;
+  const weights = weightsFor(month);
   const from = monthStart(month);
   // For the current month we only score up to today, so you are not
   // penalised for days that have not happened yet.
@@ -110,10 +133,7 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
 
     const hours = sessions.reduce((sum, s) => sum + s.minutes, 0) / 60;
 
-    const results =
-      tests.length === 0
-        ? null
-        : (tests.reduce((sum, t) => sum + t.score / t.maxScore, 0) / tests.length) * 100;
+    const results = testsAverage(data, tests, v2);
 
     // Unstarted topics count as 0, so this also measures how much of the subject you cover.
     const masteries = topics.map((t) => masteryOn(t, to));
@@ -130,17 +150,21 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     const onTime = deadlines.filter((d) => d.doneAt && d.doneAt <= d.dueDate).length;
     const deadlineScore = deadlines.length === 0 ? null : (onTime / deadlines.length) * 100;
 
-    const parts: Parts = { results, mastery, consistency, deadlines: deadlineScore };
-    const rating = toRating(
-      weightedAverage((Object.keys(parts) as Part[]).map((p) => ({ value: parts[p], weight: PART_WEIGHTS[p] })))
-    );
+    // Goals (v2 only): goals for this subject, plus "All subjects" goals, that
+    // were running at some point during this month – each scored at month end.
+    let goals: number | null = null;
+    if (v2) {
+      const relevant = data.goals.filter(
+        (g) => (!g.subjectId || g.subjectId === subject.id) && g.startDate <= to && g.deadline >= from
+      );
+      goals = weightedAverage(relevant.map((g) => ({ value: goalScore(data, g, to), weight: 1 })));
+    }
+
+    const parts: Parts = { results, mastery, consistency, deadlines: deadlineScore, goals };
+    const rating = toRating(weightedAverage(PARTS.map((p) => ({ value: parts[p], weight: weights[p] }))));
 
     const topicScores: TopicScore[] = topics.map((topic) => {
-      const topicTests = tests.filter((t) => t.topicId === topic.id);
-      const topicResults =
-        topicTests.length === 0
-          ? null
-          : (topicTests.reduce((sum, t) => sum + t.score / t.maxScore, 0) / topicTests.length) * 100;
+      const topicResults = testsAverage(data, tests.filter((t) => t.topicId === topic.id), v2);
       const m = masteryOn(topic, to);
       const topicRating =
         topicResults === null && m === 0
@@ -171,7 +195,7 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
   );
 
   const parts = {} as Parts;
-  for (const p of Object.keys(PART_WEIGHTS) as Part[]) {
+  for (const p of PARTS) {
     const avg = weightedAverage(subjectScores.map((s) => ({ value: s.parts[p], weight: 1 })));
     parts[p] = toRating(avg);
   }
@@ -181,6 +205,7 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     overall,
     parts,
     tracks,
-    totalHours: subjectScores.reduce((sum, s) => sum + s.hours, 0)
+    totalHours: subjectScores.reduce((sum, s) => sum + s.hours, 0),
+    rules: v2 ? "v2" : "v1"
   };
 }
