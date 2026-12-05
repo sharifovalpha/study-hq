@@ -2,8 +2,11 @@
 // Rivals: five versions of you, each with a different average level, all
 // unpredictable from day to day.
 //
-//   Below Perfect ~70% · Near Perfect ~90% · Perfect 100% ·
-//   Slightly Above ~110% · Far Above ~130%   (of your free hours from Plan)
+// The five levels are ~70%, ~90%, 100%, ~110% and ~130% of your free hours,
+// but WHICH rival has which level is secret: it is decided by your account's
+// secret seed, not by this code. Rivals are just "Rival 1"–"Rival 5" until
+// you name them (Settings → Your rivals), and their colours belong to the
+// slot, not the level – so nothing on screen gives their level away.
 //
 // How a rival decides how long to study on a day:
 //   hours = free hours × level × weekday taste × mood × (off day / big day)
@@ -13,44 +16,52 @@
 //  - Off days (0 h) and big days (much more than usual) happen now and then.
 //  - Everything is scaled so that, over weeks, each rival averages its level.
 //
-// All randomness comes from a SECRET SEED stored in your account
-// (settings.rivalSeed). The same seed always gives the same history, so your
-// laptop and phone agree – but without the seed nobody can predict tomorrow,
-// even by reading this code.
+// The same seed always gives the same history, so your laptop and phone
+// agree – but without the seed nobody can predict tomorrow, even by reading
+// this code.
 // ---------------------------------------------------------------------------
 
 import type { AppData } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { hoursOn } from "./stats";
 
-export type RivalId = "below" | "near" | "perfect" | "above" | "far";
+/** The five rival slots. Their names, photos and (secret) levels are per account. */
+export type RivalId = "r1" | "r2" | "r3" | "r4" | "r5";
 export type PersonId = RivalId | "you";
 
-export interface RivalInfo {
-  id: RivalId;
-  name: string;
-  /** Average share of your free hours. */
-  level: number;
-  color: string;
-  description: string;
-}
+export const RIVAL_IDS: RivalId[] = ["r1", "r2", "r3", "r4", "r5"];
 
-export const RIVALS: RivalInfo[] = [
-  { id: "below", name: "Below Perfect", level: 0.7, color: "#94a3b8", description: "Averages ~70% of your free hours." },
-  { id: "near", name: "Near Perfect", level: 0.9, color: "#34d399", description: "Averages ~90% of your free hours." },
-  { id: "perfect", name: "Perfect", level: 1.0, color: "#facc15", description: "Averages 100% of your free hours." },
-  { id: "above", name: "Slightly Above", level: 1.1, color: "#f472b6", description: "Averages ~110%: finds extra time." },
-  { id: "far", name: "Far Above", level: 1.3, color: "#a78bfa", description: "Averages ~130%: studies like it's an obsession." }
-];
+/** The five levels (share of your free hours). Which rival gets which is secret. */
+const LEVELS = [0.7, 0.9, 1.0, 1.1, 1.3];
+
+/** One colour per slot. Colours say nothing about level. */
+const SLOT_COLORS: Record<RivalId, string> = {
+  r1: "#f472b6",
+  r2: "#34d399",
+  r3: "#facc15",
+  r4: "#a78bfa",
+  r5: "#fb923c"
+};
 
 export const YOU_COLOR = "#38bdf8";
 
-export function personName(id: PersonId): string {
-  return id === "you" ? "You" : RIVALS.find((r) => r.id === id)!.name;
+/**
+ * The secret level of a rival: the levels are shuffled using your seed, so the
+ * order differs per account and can't be read from the code.
+ */
+export function rivalLevel(seed: string, id: RivalId): number {
+  const shuffled = [...LEVELS].sort((a, b) => rand(seed, "level", a) - rand(seed, "level", b));
+  return shuffled[RIVAL_IDS.indexOf(id)];
+}
+
+/** The name to show: your chosen name, or "Rival 1"…"Rival 5". "you" → your player name. */
+export function personName(data: AppData, id: PersonId): string {
+  if (id === "you") return data.settings.playerName && data.settings.playerName !== "Me" ? data.settings.playerName : "You";
+  return data.settings.rivalNames?.[id]?.trim() || `Rival ${RIVAL_IDS.indexOf(id) + 1}`;
 }
 
 export function personColor(id: PersonId): string {
-  return id === "you" ? YOU_COLOR : RIVALS.find((r) => r.id === id)!.color;
+  return id === "you" ? YOU_COLOR : SLOT_COLORS[id];
 }
 
 // --- Seeded randomness -------------------------------------------------------
@@ -121,8 +132,9 @@ export function rivalHistory(data: AppData, upTo: string): Record<RivalId, Map<s
   const start = data.settings.startDate;
   const result = {} as Record<RivalId, Map<string, number>>;
 
-  for (const rival of RIVALS) {
-    const t = traits(seed, rival.id);
+  for (const id of RIVAL_IDS) {
+    const level = rivalLevel(seed, id);
+    const t = traits(seed, id);
     const hours = new Map<string, number>();
     // Scale so off days and big days don't change the long-run average.
     const correction = 1 / ((1 - t.offChance) * (1 - t.bigChance + t.bigChance * t.bigSize));
@@ -131,7 +143,7 @@ export function rivalHistory(data: AppData, upTo: string): Record<RivalId, Map<s
     for (let i = -WARM_UP_DAYS; i <= totalDays; i++) {
       const date = addDays(start, i);
       // Mood: part of yesterday's mood + a fresh random push (an "AR(1)" process).
-      const push = randNormal(seed, rival.id, "mood", date);
+      const push = randNormal(seed, id, "mood", date);
       mood = t.persistence * mood + Math.sqrt(1 - t.persistence ** 2) * t.volatility * push;
       if (i < 0) continue; // warm-up days are not shown
 
@@ -139,19 +151,19 @@ export function rivalHistory(data: AppData, upTo: string): Record<RivalId, Map<s
       let h: number;
       if (free <= 0) {
         // Rest day: usually nothing, sometimes a short session (real people do that).
-        h = rand(seed, rival.id, "rest", date) < 0.15 ? (0.5 + rand(seed, rival.id, "restLen", date)) * rival.level : 0;
-      } else if (rand(seed, rival.id, "off", date) < t.offChance) {
+        h = rand(seed, id, "rest", date) < 0.15 ? (0.5 + rand(seed, id, "restLen", date)) * level : 0;
+      } else if (rand(seed, id, "off", date) < t.offChance) {
         h = 0; // off day: ill, tired, life happened
       } else {
-        const big = rand(seed, rival.id, "big", date) < t.bigChance ? t.bigSize : 1;
+        const big = rand(seed, id, "big", date) < t.bigChance ? t.bigSize : 1;
         // exp(mood − volatility²/2) averages 1, so mood shifts days without shifting the average.
         const moodFactor = Math.exp(mood - (t.volatility ** 2) / 2);
-        h = free * rival.level * t.weekday[weekdayIndex(date)] * moodFactor * big * correction;
+        h = free * level * t.weekday[weekdayIndex(date)] * moodFactor * big * correction;
         h = Math.min(h, free * 2.2, 16); // nobody studies 20 hours
       }
       hours.set(date, Math.round(h * 10) / 10);
     }
-    result[rival.id] = hours;
+    result[id] = hours;
   }
   return result;
 }
@@ -177,7 +189,7 @@ export interface RaceTable {
   cumulative: Record<PersonId, number[]>;
 }
 
-export const PEOPLE: PersonId[] = ["you", "below", "near", "perfect", "above", "far"];
+export const PEOPLE: PersonId[] = ["you", ...RIVAL_IDS];
 
 /**
  * Everyone's hours over the last `days` days (never before your start date).
@@ -192,10 +204,10 @@ export function raceTable(data: AppData, days: number, now: Date = new Date()): 
   const history = rivalHistory(data, todayStr);
   const daily = {} as Record<PersonId, number[]>;
   daily.you = dates.map((d) => Math.round(hoursOn(data, d) * 10) / 10);
-  for (const r of RIVALS) {
-    daily[r.id] = dates.map((d) => {
-      const full = history[r.id].get(d) ?? 0;
-      return d === todayStr ? Math.round(full * dayProgress(data, r.id, now) * 10) / 10 : full;
+  for (const id of RIVAL_IDS) {
+    daily[id] = dates.map((d) => {
+      const full = history[id].get(d) ?? 0;
+      return d === todayStr ? Math.round(full * dayProgress(data, id, now) * 10) / 10 : full;
     });
   }
   const cumulative = {} as Record<PersonId, number[]>;

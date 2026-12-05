@@ -132,8 +132,15 @@ export interface Settings {
    * Created automatically once; the same seed always gives the same rivals.
    */
   rivalSeed?: string;
-  /** Your uploaded photos: "you" or a rival id → the file's storage key. */
-  photos?: Partial<Record<"you" | "below" | "near" | "perfect" | "above" | "far", string>>;
+  /** Your uploaded photos: "you" or a rival slot ("r1"–"r5") → the file's storage key. */
+  photos?: Partial<Record<"you" | "r1" | "r2" | "r3" | "r4" | "r5", string>>;
+  /** The names you gave your rivals (slot → name). Missing = "Rival 1"… */
+  rivalNames?: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", string>>;
+  /**
+   * Version of the rival setup. 2 = neutral slots with secret levels.
+   * Older data is reshuffled once (new seed) so earlier names can't give levels away.
+   */
+  rivalsVersion?: number;
 }
 
 export interface AppData {

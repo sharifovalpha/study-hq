@@ -48,7 +48,7 @@ export default function Home({ go }: { go: (page: any) => void }) {
           <div className="stat" onClick={() => go("rivals")} style={{ cursor: "pointer" }}>
             <div className="value">#{place + 1} <span className="muted small">of {ranked.length}</span></div>
             <div className="label">
-              {ahead ? `${personName(ahead.id)} is ${(ahead.total - ranked[place].total).toFixed(1)} h ahead this week →` : "You lead every rival this week →"}
+              {ahead ? `${personName(data, ahead.id)} is ${(ahead.total - ranked[place].total).toFixed(1)} h ahead this week →` : "You lead every rival this week →"}
             </div>
           </div>
         </Panel>

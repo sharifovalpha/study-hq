@@ -255,8 +255,9 @@ function TopicNameInput({ topicId, name }: { topicId: string; name: string }) {
 }
 
 /**
- * Rival photos: one slot for you and one per rival. Photos are shrunk to a
- * small square and stored PRIVATELY in your Supabase storage.
+ * Your rivals: a name and a photo for each of the five rivals (plus your own
+ * photo). Photos are shrunk to a small square and stored PRIVATELY in your
+ * Supabase storage. Nothing here reveals a rival's level.
  */
 function RivalPhotos() {
   const { data, update, backend } = useStore();
@@ -284,7 +285,7 @@ function RivalPhotos() {
 
   const remove = (id: PersonId) => {
     const key = data.settings.photos?.[id];
-    if (!key || !confirm(`Remove the photo for ${personName(id)}?`)) return;
+    if (!key || !confirm(`Remove the photo for ${personName(data, id)}?`)) return;
     update((d) => {
       const photos = { ...d.settings.photos };
       delete photos[id];
@@ -295,15 +296,28 @@ function RivalPhotos() {
   };
 
   return (
-    <Panel title="Rival photos">
+    <Panel title="Your rivals">
       <p className="small muted" style={{ marginTop: 0 }}>
-        Add a photo for you and each rival. They're stored privately in your own cloud storage, cropped to a square.
+        Name your five rivals and give everyone a photo. Their levels are secret: nothing here tells you who is
+        stronger. Photos are stored privately in your own cloud storage, cropped to a square. Your own name is set
+        above ("Name on your player card").
       </p>
       <div className="photo-grid">
         {PEOPLE.map((id) => (
           <div key={id} className="photo-slot">
             <RivalAvatar id={id} size={72} />
-            <div className="small">{personName(id)}</div>
+            {id === "you" ? (
+              <div className="small">{personName(data, id)}</div>
+            ) : (
+              <input
+                aria-label={`Name for ${personName(data, id)}`}
+                placeholder={personName(data, id)}
+                value={data.settings.rivalNames?.[id] ?? ""}
+                maxLength={24}
+                style={{ width: "100%", textAlign: "center", padding: "4px 6px" }}
+                onChange={(e) => update((d) => { d.settings.rivalNames = { ...d.settings.rivalNames, [id]: e.target.value }; })}
+              />
+            )}
             <div className="row" style={{ gap: 4, justifyContent: "center" }}>
               <label className="btn small" style={{ cursor: "pointer" }}>
                 {busy === id ? "Uploading…" : data.settings.photos?.[id] ? "Change" : "Upload"}
@@ -311,7 +325,7 @@ function RivalPhotos() {
                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(id, f); }} />
               </label>
               {data.settings.photos?.[id] && (
-                <button className="btn ghost small danger" aria-label={`Remove photo for ${personName(id)}`} onClick={() => remove(id)}>✕</button>
+                <button className="btn ghost small danger" aria-label={`Remove photo for ${personName(data, id)}`} onClick={() => remove(id)}>✕</button>
               )}
             </div>
           </div>

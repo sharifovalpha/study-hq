@@ -93,9 +93,17 @@ export function StoreProvider({ children, backend = browserBackend }: { children
           latest.current = loaded;
           setData(loaded);
           backend.cache?.(loaded);
-          // A brand-new rival seed was just created: save it now, so your other
-          // device picks up the SAME seed instead of inventing its own.
-          if (!raw!.settings.rivalSeed) scheduleSave(loaded);
+          // If the tidy-up changed your settings (e.g. a new rival seed), save
+          // now so your other device picks up the SAME settings instead of
+          // inventing its own.
+          if (JSON.stringify(raw!.settings) !== JSON.stringify(loaded.settings)) {
+            scheduleSave(loaded);
+            // Remove photo files that are no longer assigned to anyone.
+            const kept = new Set(Object.values(loaded.settings.photos ?? {}));
+            for (const key of Object.values(raw!.settings.photos ?? {})) {
+              if (key && !kept.has(key)) backend.deleteFile(key).catch(() => undefined);
+            }
+          }
           return;
         }
         const imported = await importBrowserData(backend);

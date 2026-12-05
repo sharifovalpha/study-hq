@@ -7,7 +7,7 @@ import { useStore } from "../store/StoreContext";
 import { PageHead, Panel } from "../components/ui";
 import RivalAvatar from "../components/RivalAvatar";
 import {
-  PEOPLE, RIVALS, headToHead, personColor, personName, personStats, raceTable, type PersonId
+  PEOPLE, headToHead, personColor, personName, personStats, raceTable, type PersonId
 } from "../lib/rivals";
 import { dailyTalk } from "../lib/trashTalk";
 import { niceDate, today, weekdayIndex } from "../lib/dates";
@@ -76,7 +76,7 @@ export default function Rivals() {
 
   return (
     <>
-      <PageHead title="Rivals" subtitle="Five versions of you. Unpredictable day to day, but each has its own level.">
+      <PageHead title="Rivals" subtitle="Five versions of you. Nobody knows what they'll do next, not even you.">
         <div className="tabs" style={{ margin: 0 }}>
           {WINDOWS.map((w) => (
             <button key={w.days} className={days === w.days ? "active" : ""} onClick={() => setDays(w.days)}>{w.label}</button>
@@ -93,7 +93,7 @@ export default function Rivals() {
               <div key={p} className="hbar">
                 <RivalAvatar id={p} size={34} />
                 <div className="grow">
-                  <div className="small">{personName(p)}</div>
+                  <div className="small">{personName(data, p)}</div>
                   <div className="track"><div style={{ width: `${(h / todayMax) * 100}%`, background: personColor(p) }} /></div>
                 </div>
                 <span className="num">{formatHours(h)}</span>
@@ -111,7 +111,7 @@ export default function Rivals() {
             <div key={t.id} className="talk">
               <RivalAvatar id={t.id} size={34} />
               <div className="bubble">
-                <b style={{ color: personColor(t.id) }}>{personName(t.id)}</b>
+                <b style={{ color: personColor(t.id) }}>{personName(data, t.id)}</b>
                 {t.text}
               </div>
             </div>
@@ -125,7 +125,7 @@ export default function Rivals() {
           {PEOPLE.map((p) => (
             <button key={p} className="btn small" onClick={() => toggle(p)} style={{ opacity: hidden.has(p) ? 0.35 : 1 }}
               aria-pressed={!hidden.has(p)}>
-              <span className="dot" style={{ background: personColor(p) }} />{personName(p)}
+              <span className="dot" style={{ background: personColor(p) }} />{personName(data, p)}
             </button>
           ))}
         </div>
@@ -137,7 +137,7 @@ export default function Rivals() {
               <YAxis stroke="#8b96ad" fontSize={12} unit="h" />
               <Tooltip
                 labelFormatter={(d) => (d === "start" ? "Start of window" : niceDate(String(d)) + (d === today() ? " (so far)" : ""))}
-                formatter={(v: number, id: string) => [`${v} h`, personName(id as PersonId)]}
+                formatter={(v: number, id: string) => [`${v} h`, personName(data, id as PersonId)]}
                 itemSorter={(item) => -(item.value as number)}
                 contentStyle={{ background: "#131c31", border: "1px solid #26324d", borderRadius: 10 }}
               />
@@ -151,7 +151,7 @@ export default function Rivals() {
                       <g key={p} transform={`translate(${markerShift[p] ?? 0}, 0)`}>
                         <circle cx={props.x} cy={props.y} r={9} fill={personColor(p)} stroke="#0b1120" strokeWidth={1.5} />
                         <text x={props.x} y={props.y} dy={3.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="#0b1120">
-                          {p === "you" ? "You" : personName(p)[0]}
+                          {p === "you" ? "You" : personName(data, p)[0].toUpperCase()}
                         </text>
                       </g>
                     ) : <g key={`${p}-${props.index}`} />
@@ -174,7 +174,7 @@ export default function Rivals() {
               <span className="muted" style={{ width: 16 }}>{i + 1}</span>
               <RivalAvatar id={s.id} size={30} />
               <div className="grow">
-                <div className="small">{personName(s.id)}</div>
+                <div className="small">{personName(data, s.id)}</div>
                 <div className="track"><div style={{ width: `${(s.total / maxTotal) * 100}%`, background: personColor(s.id) }} /></div>
               </div>
               <span className="num">
@@ -201,7 +201,7 @@ export default function Rivals() {
                   const h2h = s.id === "you" ? null : headToHead(table, s.id);
                   return (
                     <tr key={s.id}>
-                      <td><span className="dot" style={{ background: personColor(s.id), marginRight: 6 }} />{personName(s.id)}</td>
+                      <td><span className="dot" style={{ background: personColor(s.id), marginRight: 6 }} />{personName(data, s.id)}</td>
                       <td>{s.average.toFixed(1)} h</td>
                       <td>{s.best.toFixed(1)} h</td>
                       <td>{s.daysOff}</td>
@@ -237,11 +237,11 @@ export default function Rivals() {
                   return (
                     <tr key={p}>
                       <th style={{ textAlign: "left" }}>
-                        <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><RivalAvatar id={p} size={22} />{personName(p)}</span>
+                        <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><RivalAvatar id={p} size={22} />{personName(data, p)}</span>
                       </th>
                       {grid.daily[p].map((h, i) => (
                         <td key={i} className="cell"
-                          title={`${personName(p)} · ${niceDate(grid.dates[i])}: ${h} h`}
+                          title={`${personName(data, p)} · ${niceDate(grid.dates[i])}: ${h} h`}
                           // Darker = more hours. The person's own colour, mixed with the background.
                           style={{ background: h === 0 ? "var(--bg)" : `color-mix(in srgb, ${personColor(p)} ${15 + Math.round((h / max) * 70)}%, var(--bg))` }}>
                           {h === 0 ? "–" : h.toFixed(1)}
@@ -255,7 +255,6 @@ export default function Rivals() {
           </div>
         </Panel>
       </div>
-      <p className="small muted">{RIVALS.map((r) => `${r.name}: ${r.description}`).join(" · ")}</p>
     </>
   );
 }

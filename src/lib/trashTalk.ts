@@ -9,8 +9,9 @@
 //     Several things can be true at once (you skipped yesterday AND the rival
 //     is ahead this week), so each rival randomly picks which one to talk
 //     about – they don't all say the same kind of thing.
-//  2. Pick a line for that situation (plus the rival's own personality lines
-//     on ordinary days), using the secret seed so it's unpredictable.
+//  2. Pick a line for that situation, using the secret seed so it's
+//     unpredictable. All rivals share the same lines, so nothing they say
+//     gives away which one is stronger or weaker.
 //  3. No repeats: the same rival never repeats a line within 14 days, no two
 //     rivals use the same line within 3 days, and never on the same day.
 //
@@ -21,7 +22,7 @@
 import type { AppData } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { streak } from "./stats";
-import { RIVALS, rand, rivalHistory, type RivalId } from "./rivals";
+import { RIVAL_IDS, rand, rivalHistory, type RivalId } from "./rivals";
 
 export type Situation =
   | "intro" | "youSkipped" | "rivalOff" | "youBeatMe" | "farAhead" | "slightlyAhead" | "youAhead" | "streak" | "neutral";
@@ -123,58 +124,22 @@ const BANK: Record<Situation, string[]> = {
     "I'll be studying. You'll be thinking about studying. Prove me wrong.",
     "The race restarts every morning. I'm already out of the blocks.",
     "Your free hours today are on the table. Take them before I do.",
-    "Today's question: which version of you shows up?"
-  ]
-};
-
-/** Each rival's own personality lines, mixed into its options every day. */
-const PERSONALITY: Record<RivalId, string[]> = {
-  below: [
-    "I'm the 70% version of you. Losing to me would be embarrassing.",
-    "I'm not even trying that hard. That's the scary part.",
-    "Even I studied today. No pressure.",
-    "I'm the lazy one, and I'm still in the race.",
-    "If I'm beating you, something's gone very wrong.",
-    "I do the minimum. Make sure you do more."
-  ],
-  near: [
-    "Almost perfect is still better than 'I'll start tomorrow'.",
-    "I miss a bit here and there. I still don't miss much.",
-    "90% effort, 100% consistency. Mostly.",
-    "I'm not perfect. I'm just reliable. That's enough.",
-    "Close to the top, every week. Join me.",
-    "I don't need big days. I just don't need many off days."
-  ],
-  perfect: [
-    "I use every free hour. Every. Single. One.",
-    "Your plan says {free} h today. I read it as a promise.",
+    "Today's question: which version of you shows up?",
     "No drama, no excuses. Just the hours.",
-    "I'm what your timetable looks like when you follow it.",
-    "Planned it, did it. That's all I am.",
-    "I'm your plan with no excuses attached."
-  ],
-  above: [
-    "Free time? I make extra.",
-    "Your plan is my warm-up.",
-    "I found 30 more minutes today. Where did yours go?",
-    "The plan said stop. I did one more problem.",
-    "Extra 10% every day. It adds up. Ask your exam.",
-    "Your best week is my normal week."
-  ],
-  far: [
-    "I study like it's an obsession. Because it is.",
     "You plan hours. I collect them.",
-    "Catch me if you can. You can't. Yet.",
+    "Catch me if you can.",
     "I don't have free time. I have study time I haven't used yet.",
-    "Somewhere a version of you studies 30% more. Hi.",
-    "I'm the reason your future self says thank you. Or doesn't."
+    "Your future self is watching this race.",
+    "I'm you on a day you don't negotiate with yourself.",
+    "Same brain as you. Different decisions.",
+    "Guess what I'll do today. You can't."
   ]
 };
 
 /** Every line a rival could say, as a list of { situation, text } (used for tests and picking). */
-function candidates(id: RivalId, situation: Situation): string[] {
-  const ordinary = situation === "neutral" || situation === "intro";
-  return [...BANK[situation], ...(ordinary ? PERSONALITY[id] : PERSONALITY[id].slice(0, 2))];
+function candidates(situation: Situation): string[] {
+  // All rivals share the same lines, so nothing they say hints at their level.
+  return BANK[situation];
 }
 
 export interface Talk {
@@ -266,24 +231,24 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
     dayNumber++;
     const usedToday = new Set<string>();
     const talks: Talk[] = [];
-    for (const rival of RIVALS) {
-      const { situation, fill } = situationFor(data, rival.id, d, history, yourHours);
-      const options = candidates(rival.id, situation);
+    for (const id of RIVAL_IDS) {
+      const { situation, fill } = situationFor(data, id, d, history, yourHours);
+      const options = candidates(situation);
       const blocked = new Set(
         recent
           .filter((r) => {
             const age = dayNumber - r.day;
-            return (r.id === rival.id && age < SAME_RIVAL_DAYS) || age < ANY_RIVAL_DAYS;
+            return (r.id === id && age < SAME_RIVAL_DAYS) || age < ANY_RIVAL_DAYS;
           })
           .map((r) => r.text)
       );
       let pool = options.filter((t) => !blocked.has(t) && !usedToday.has(t));
       if (pool.length === 0) pool = options.filter((t) => !usedToday.has(t)); // bank exhausted: allow older repeats
       if (pool.length === 0) pool = options;
-      const template = pool[Math.floor(rand(seed, rival.id, "talk", d) * pool.length)];
+      const template = pool[Math.floor(rand(seed, id, "talk", d) * pool.length)];
       usedToday.add(template);
-      talks.push({ id: rival.id, situation, text: template.replace(/\{(\w+)\}/g, (_, k: string) => fill[k] ?? "") });
-      recent.push({ day: dayNumber, text: template, id: rival.id });
+      talks.push({ id, situation, text: template.replace(/\{(\w+)\}/g, (_, k: string) => fill[k] ?? "") });
+      recent.push({ day: dayNumber, text: template, id });
       if (recent.length > 5 * SAME_RIVAL_DAYS) recent.shift(); // only the last 14 days matter
     }
     if (d === date) todays = talks;

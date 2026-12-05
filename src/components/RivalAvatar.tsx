@@ -12,8 +12,6 @@ import { useStore } from "../store/StoreContext";
 import type { Backend } from "../store/backend";
 import { personColor, personName, type PersonId } from "../lib/rivals";
 
-const INITIALS: Record<PersonId, string> = { you: "You", below: "B", near: "N", perfect: "P", above: "A", far: "F" };
-
 // Remembered links: file key → { url, when it was fetched }.
 const urlCache = new Map<string, { url: Promise<string | null>; at: number }>();
 const LINK_LIFETIME_MS = 50 * 60 * 1000;
@@ -42,6 +40,13 @@ export function forgetFileUrl(key?: string) {
   if (key) urlCache.delete(key);
 }
 
+/** Up to two initials from a name: "Rival 3" → "R3", "Night Owl" → "NO", "You" → "You". */
+function initials(name: string): string {
+  if (name === "You") return "You";
+  const words = name.trim().split(/\s+/);
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+}
+
 export default function RivalAvatar({ id, size = 40 }: { id: PersonId; size?: number }) {
   const { data, backend } = useStore();
   const url = useFileUrl(backend, data.settings.photos?.[id]);
@@ -49,10 +54,10 @@ export default function RivalAvatar({ id, size = 40 }: { id: PersonId; size?: nu
   return (
     <span
       className="avatar"
-      title={personName(id)}
-      style={{ width: size, height: size, borderColor: color, fontSize: size * (id === "you" ? 0.3 : 0.42) }}
+      title={personName(data, id)}
+      style={{ width: size, height: size, borderColor: color, fontSize: size * 0.32 }}
     >
-      {url ? <img src={url} alt={personName(id)} /> : <span style={{ color }}>{INITIALS[id]}</span>}
+      {url ? <img src={url} alt={personName(data, id)} /> : <span style={{ color }}>{initials(personName(data, id))}</span>}
     </span>
   );
 }

@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultData } from "../defaults";
 import { addDays, weekdayIndex } from "../dates";
-import { RIVALS, dayProgress, raceTable, rivalHistory, type RivalId } from "../rivals";
+import { RIVAL_IDS, dayProgress, personName, raceTable, rivalHistory, rivalLevel, type RivalId } from "../rivals";
+import { tidyData } from "../topics";
 import { dailyTalk } from "../trashTalk";
 
 const START = "2025-01-01";
@@ -33,51 +34,54 @@ function shareOfFree(seed: string, id: RivalId): number {
 describe("rival levels (certain over time)", () => {
   it("each rival averages close to its level over two years", () => {
     for (const seed of ["alpha", "bravo", "charlie"]) {
-      for (const r of RIVALS) {
-        expect(Math.abs(shareOfFree(seed, r.id) - r.level)).toBeLessThan(0.12);
+      for (const id of RIVAL_IDS) {
+        expect(Math.abs(shareOfFree(seed, id) - rivalLevel(seed, id))).toBeLessThan(0.12);
       }
     }
   });
 
-  it("is ordered Below < Near < Perfect < Above < Far on average", () => {
-    const seeds = ["s1", "s2", "s3", "s4", "s5"];
-    const avg = (id: RivalId) => seeds.reduce((s, seed) => s + shareOfFree(seed, id), 0) / seeds.length;
-    const shares = RIVALS.map((r) => avg(r.id));
-    for (let i = 1; i < shares.length; i++) expect(shares[i]).toBeGreaterThan(shares[i - 1]);
+  it("ranks rivals by their secret level over time", () => {
+    for (const seed of ["s1", "s2", "s3"]) {
+      const byLevel = [...RIVAL_IDS].sort((a, b) => rivalLevel(seed, a) - rivalLevel(seed, b));
+      const shares = byLevel.map((id) => shareOfFree(seed, id));
+      for (let i = 1; i < shares.length; i++) expect(shares[i]).toBeGreaterThan(shares[i - 1]);
+    }
   });
 });
 
 describe("rivals are unpredictable day to day", () => {
   const data = dataWithSeed("delta");
   const h = rivalHistory(data, END);
+  const weakest = [...RIVAL_IDS].sort((a, b) => rivalLevel("delta", a) - rivalLevel("delta", b))[0];
+  const strongest = [...RIVAL_IDS].sort((a, b) => rivalLevel("delta", b) - rivalLevel("delta", a))[0];
   const plannedDays: string[] = [];
   for (let d = START; d <= END; d = addDays(d, 1)) if (data.settings.availability[weekdayIndex(d)] > 0) plannedDays.push(d);
 
   it("has off days for every rival", () => {
-    for (const r of RIVALS) expect(plannedDays.some((d) => h[r.id].get(d) === 0)).toBe(true);
+    for (const id of RIVAL_IDS) expect(plannedDays.some((d) => h[id].get(d) === 0)).toBe(true);
   });
 
-  it("lets Below Perfect beat Far Above on some days", () => {
-    const upsets = plannedDays.filter((d) => (h.below.get(d) ?? 0) > (h.far.get(d) ?? 0)).length;
+  it("lets the weakest rival beat the strongest on some days", () => {
+    const upsets = plannedDays.filter((d) => (h[weakest].get(d) ?? 0) > (h[strongest].get(d) ?? 0)).length;
     expect(upsets / plannedDays.length).toBeGreaterThan(0.05);
   });
 
   it("varies from day to day (not a flat line)", () => {
-    const values = plannedDays.map((d) => h.perfect.get(d) ?? 0);
+    const values = plannedDays.map((d) => h.r3.get(d) ?? 0);
     expect(new Set(values).size).toBeGreaterThan(20);
   });
 });
 
 describe("the secret seed", () => {
   it("gives the same history for the same seed (laptop and phone agree)", () => {
-    const a = rivalHistory(dataWithSeed("same"), "2025-03-01").far;
-    const b = rivalHistory(dataWithSeed("same"), "2025-03-01").far;
+    const a = rivalHistory(dataWithSeed("same"), "2025-03-01").r1;
+    const b = rivalHistory(dataWithSeed("same"), "2025-03-01").r1;
     expect([...a.entries()]).toEqual([...b.entries()]);
   });
 
   it("gives a different history for a different seed", () => {
-    const a = [...rivalHistory(dataWithSeed("one"), "2025-03-01").far.values()];
-    const b = [...rivalHistory(dataWithSeed("two"), "2025-03-01").far.values()];
+    const a = [...rivalHistory(dataWithSeed("one"), "2025-03-01").r1.values()];
+    const b = [...rivalHistory(dataWithSeed("two"), "2025-03-01").r1.values()];
     expect(a).not.toEqual(b);
   });
 });
@@ -87,8 +91,8 @@ describe("today, live", () => {
 
   it("starts the day at zero and builds up", () => {
     const data = dataWithSeed("echo");
-    expect(dayProgress(data, "perfect", new Date(2026, 11, 7, 5, 0))).toBe(0); // 5 am
-    expect(dayProgress(data, "perfect", new Date(2026, 11, 7, 23, 59))).toBe(1); // end of day
+    expect(dayProgress(data, "r3", new Date(2026, 11, 7, 5, 0))).toBe(0); // 5 am
+    expect(dayProgress(data, "r3", new Date(2026, 11, 7, 23, 59))).toBe(1); // end of day
   });
 
   it("never shows more than the rival's full day", () => {
@@ -98,7 +102,7 @@ describe("today, live", () => {
     data.settings.startDate = "2026-12-01";
     const table = raceTable(data, 7);
     const full = rivalHistory(data, "2026-12-07");
-    for (const r of RIVALS) expect(table.daily[r.id][table.daily[r.id].length - 1] <= (full[r.id].get("2026-12-07") ?? 0)).toBe(true);
+    for (const id of RIVAL_IDS) expect(table.daily[id][table.daily[id].length - 1] <= (full[id].get("2026-12-07") ?? 0)).toBe(true);
   });
 });
 
@@ -145,5 +149,43 @@ describe("trash talk", () => {
       .filter((t) => t.situation === "youSkipped").length;
     expect(mentions).toBeGreaterThanOrEqual(3); // several rivals call it out, but not all of them every day
     expect(mentions).toBeLessThan(15);
+  });
+});
+
+describe("levels stay secret", () => {
+  it("every account gets all five levels, in its own secret order", () => {
+    const order = (seed: string) => RIVAL_IDS.map((id) => rivalLevel(seed, id));
+    for (const seed of ["k1", "k2", "k3"]) expect([...order(seed)].sort()).toEqual([0.7, 0.9, 1, 1.1, 1.3]);
+    const orders = new Set(["k1", "k2", "k3", "k4", "k5", "k6"].map((s) => order(s).join(",")));
+    expect(orders.size).toBeGreaterThan(1); // not the same order for everyone
+  });
+
+  it("uses neutral default names, or the names you choose", () => {
+    const data = dataWithSeed("names");
+    expect(RIVAL_IDS.map((id) => personName(data, id))).toEqual(["Rival 1", "Rival 2", "Rival 3", "Rival 4", "Rival 5"]);
+    data.settings.rivalNames = { r2: "Night Owl" };
+    expect(personName(data, "r2")).toBe("Night Owl");
+  });
+
+  it("never mentions levels in trash talk", () => {
+    const data = dataWithSeed("quiet");
+    data.settings.startDate = "2026-10-01";
+    for (let i = 0; i < 30; i++) {
+      for (const t of dailyTalk(data, addDays("2026-10-01", i))) {
+        expect(t.text).not.toMatch(/%|perfect|above|below|level/i);
+      }
+    }
+  });
+
+  it("reshuffles older rivals once and keeps only your own photo", () => {
+    const data = dataWithSeed("old-seed");
+    delete data.settings.rivalsVersion;
+    data.settings.photos = { you: "me.jpg", r1: "rival.jpg" };
+    const tidy = tidyData(data);
+    expect(tidy.settings.rivalSeed).not.toBe("old-seed");
+    expect(tidy.settings.photos).toEqual({ you: "me.jpg" });
+    expect(tidy.settings.rivalsVersion).toBe(2);
+    // Running it again changes nothing (it only happens once).
+    expect(tidyData(tidy).settings.rivalSeed).toBe(tidy.settings.rivalSeed);
   });
 });

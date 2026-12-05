@@ -52,7 +52,7 @@ export function createDefaultData(): AppData {
   return {
     version: 1,
     updatedAt: new Date().toISOString(),
-    settings: { rivalSeed: newSeed(), playerName: "Me", startDate: today(), availability: [3, 3, 3, 3, 2, 5, 4] },
+    settings: { rivalSeed: newSeed(), rivalsVersion: 2, playerName: "Me", startDate: today(), availability: [3, 3, 3, 3, 2, 5, 4] },
     tracks,
     subjects,
     topics,

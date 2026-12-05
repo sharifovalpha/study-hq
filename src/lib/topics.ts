@@ -142,8 +142,16 @@ export function renameTopic(draft: AppData, topicId: string, newName: string): s
 export function tidyData(input: AppData): AppData {
   const data = structuredClone(input);
   data.settings.playerName ??= "Me";
-  // Older data has no rival seed yet: create one (it is saved right away, see StoreContext).
-  data.settings.rivalSeed ??= newSeed();
+  // Rivals, version 2: neutral slots with secret levels. Data from before that
+  // gets a brand-new seed once (so the earlier, level-revealing names and
+  // colours can't be matched to the new rivals) and its rival photos are
+  // unassigned – your own photo is kept. Saved right away (see StoreContext).
+  if (data.settings.rivalsVersion !== 2) {
+    data.settings.rivalSeed = newSeed();
+    data.settings.photos = data.settings.photos?.you ? { you: data.settings.photos.you } : {};
+    delete data.settings.rivalNames;
+    data.settings.rivalsVersion = 2;
+  }
   for (const topic of data.topics) {
     if (!Array.isArray(topic.masteryLog)) topic.masteryLog = [];
     if (typeof topic.mastery !== "number") topic.mastery = 0;
