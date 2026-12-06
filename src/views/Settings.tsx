@@ -299,15 +299,27 @@ function RivalPhotos() {
     <Panel title="Your rivals">
       <p className="small muted" style={{ marginTop: 0 }}>
         Name your five rivals and give everyone a photo. Their levels are secret: nothing here tells you who is
-        stronger. Photos are stored privately in your own cloud storage, cropped to a square. Your own name is set
-        above ("Name on your player card").
+        stronger. Photos are stored privately in your own cloud storage, cropped to a square. Under your photo you
+        can set a race name; your player card keeps the name above.
       </p>
+      <label className="row small" style={{ marginBottom: 14, gap: 8, cursor: "pointer" }}>
+        <input type="checkbox" checked={data.settings.popups !== false}
+          onChange={(e) => update((d) => { d.settings.popups = e.target.checked; })} />
+        Show a rival's trash talk when I open the app
+      </label>
       <div className="photo-grid">
         {PEOPLE.map((id) => (
           <div key={id} className="photo-slot">
             <RivalAvatar id={id} size={72} />
             {id === "you" ? (
-              <div className="small">{personName(data, id)}</div>
+              <input
+                aria-label="Your name in the race"
+                placeholder={data.settings.playerName && data.settings.playerName !== "Me" ? data.settings.playerName : "Race name"}
+                value={data.settings.raceName ?? ""}
+                maxLength={24}
+                style={{ width: "100%", textAlign: "center", padding: "4px 6px" }}
+                onChange={(e) => update((d) => { d.settings.raceName = e.target.value; })}
+              />
             ) : (
               <input
                 aria-label={`Name for ${personName(data, id)}`}

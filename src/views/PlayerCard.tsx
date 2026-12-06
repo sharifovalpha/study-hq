@@ -1,5 +1,6 @@
 // Player card: a monthly rating, Overall → Track → Subject → Topic.
 // The current month updates live; past months are frozen by their dates.
+// You can also view your rivals' cards (see lib/rivalCards.ts for how they're scored).
 
 import { useMemo, useState } from "react";
 import { useStore } from "../store/StoreContext";
@@ -7,6 +8,9 @@ import { Delta, PageHead, Panel } from "../components/ui";
 import { monthKey, monthLabel, prevMonth, today } from "../lib/dates";
 import { PART_LABELS, PARTS, scoreMonth, weightsFor, type Part } from "../lib/scoring";
 import { formatHours } from "../lib/stats";
+import RivalAvatar from "../components/RivalAvatar";
+import { PEOPLE, personName, type PersonId } from "../lib/rivals";
+import { scoreRivalMonth } from "../lib/rivalCards";
 
 function tier(r: number | null) {
   if (r === null) return "bronze";
@@ -42,9 +46,34 @@ export default function PlayerCard() {
 
   const [month, setMonth] = useState(current);
   const [open, setOpen] = useState<string | null>(null);
+  // Whose card is shown: "you" or one of the rivals.
+  const [person, setPerson] = useState<PersonId>("you");
   const card = useMemo(() => scoreMonth(data, month), [data, month]);
   const before = useMemo(() => scoreMonth(data, prevMonth(month)), [data, month]);
   const hasBefore = prevMonth(month) >= monthKey(data.settings.startDate);
+
+  // A rival's card (and last month's, for the ▲/▼ arrow).
+  const rivalCard = useMemo(() => (person === "you" ? null : scoreRivalMonth(data, person, month)), [data, person, month]);
+  const rivalBefore = useMemo(
+    () => (person === "you" ? null : scoreRivalMonth(data, person, prevMonth(month))),
+    [data, person, month]
+  );
+
+  // Everyone's overall rating this month, best first.
+  const ratings = useMemo(
+    () =>
+      PEOPLE.map((p) => ({ p, overall: p === "you" ? card.overall : scoreRivalMonth(data, p, month).overall }))
+        .sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1)),
+    [data, month, card.overall]
+  );
+
+  // What the card front shows, for whoever is selected.
+  const shown =
+    person === "you"
+      ? { overall: card.overall, parts: card.parts, hours: card.totalHours, prev: before.overall, name: data.settings.playerName }
+      : { overall: rivalCard!.overall, parts: rivalCard!.parts, hours: rivalCard!.totalHours, prev: rivalBefore!.overall, name: personName(data, person) };
+  // On your own card, show your player card name (not your race name).
+  const selectorName = (p: PersonId) => (p === "you" ? "You" : personName(data, p));
 
   const trackName = (id: string) => data.tracks.find((t) => t.id === id)?.name ?? "";
   const beforeTrack = (id: string) => (hasBefore ? before.tracks.find((t) => t.trackId === id)?.rating ?? null : null);
@@ -61,28 +90,41 @@ export default function PlayerCard() {
         </select>
       </PageHead>
 
+      {/* Whose card to show */}
+      <div className="tabs">
+        {PEOPLE.map((p) => (
+          <button key={p} className={person === p ? "active" : ""} onClick={() => setPerson(p)}>
+            <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><RivalAvatar id={p} size={20} />{selectorName(p)}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="card-wrap">
         <div>
-          <div className={`player-card ${tier(card.overall)}`}>
+          <div className={`player-card ${tier(shown.overall)}`}>
             <div className="pc-top">
               <div>
-                <div className="pc-overall">{card.overall ?? "–"}</div>
-                <div className="pc-pos">STU</div>
-                {hasBefore && <Delta now={card.overall} before={before.overall} />}
+                <div className="pc-overall">{shown.overall ?? "–"}</div>
+                <div className="pc-pos">{person === "you" ? "STU" : "RIV"}</div>
+                {hasBefore && <Delta now={shown.overall} before={shown.prev} />}
               </div>
-              <div className="pc-month">{monthLabel(month).toUpperCase()}<br />{formatHours(card.totalHours)}</div>
+              {/* The photo you uploaded in Settings → Your rivals (initials until then). */}
+              <div className="pc-photo"><RivalAvatar id={person} size={92} /></div>
+              <div className="pc-month">{monthLabel(month).toUpperCase()}<br />{formatHours(shown.hours)}</div>
             </div>
-            <div className="pc-name">{data.settings.playerName}</div>
+            <div className="pc-name">{shown.name}</div>
             <div className="pc-attrs">
               {PARTS.map((p) => (
-                <div key={p}><span>{card.parts[p] ?? "–"}</span><span>{PART_LABELS[p]}</span></div>
+                <div key={p}><span>{shown.parts[p] ?? "–"}</span><span>{PART_LABELS[p]}</span></div>
               ))}
             </div>
-            <div className="pc-tracks">
-              {card.tracks.map((t) => (
-                <div key={t.trackId}><span>{trackName(t.trackId)}</span><span>{t.rating ?? "–"}</span></div>
-              ))}
-            </div>
+            {person === "you" && (
+              <div className="pc-tracks">
+                {card.tracks.map((t) => (
+                  <div key={t.trackId}><span>{trackName(t.trackId)}</span><span>{t.rating ?? "–"}</span></div>
+                ))}
+              </div>
+            )}
           </div>
           <p className="small muted">
             Card colour: bronze &lt;50 · silver 50–69 · gold 70–84 · elite 85+.
@@ -90,6 +132,28 @@ export default function PlayerCard() {
         </div>
 
         <div className="stack" style={{ gap: 16 }}>
+          <Panel title={`Ratings: ${monthLabel(month)}`}>
+            {ratings.map((r, i) => (
+              <div key={r.p} className={`leader ${r.p === person ? "me" : ""}`} style={{ cursor: "pointer" }} onClick={() => setPerson(r.p)}>
+                <span className="place">{i + 1}</span>
+                <RivalAvatar id={r.p} size={28} />
+                <div className="grow">{selectorName(r.p)}</div>
+                <span className="rating">{r.overall ?? "–"}</span>
+              </div>
+            ))}
+          </Panel>
+          {person !== "you" ? (
+            <Panel title={`About ${personName(data, person)}'s card`}>
+              <div className="small muted stack" style={{ gap: 6 }}>
+                <div><b style={{ color: "var(--text)" }}>CON</b> is real: their study hours against your weekly subject targets, measured exactly like yours.</div>
+                <div>
+                  <b style={{ color: "var(--text)" }}>RES, MAS, DDL{shown.parts.goals !== null || month >= "2026-12" ? ", GOL" : ""}</b> are simulated from how
+                  hard they worked this month, with their own strong and weak spots and some month-to-month luck.
+                </div>
+                <div>Rivals don't study real subjects, so their card has no subject breakdown. Only past months and this month exist: no predictions.</div>
+              </div>
+            </Panel>
+          ) : (
           <Panel title="Breakdown">
             {card.tracks.map((t) => {
               const track = data.tracks.find((x) => x.id === t.trackId)!;
@@ -129,6 +193,8 @@ export default function PlayerCard() {
               );
             })}
           </Panel>
+          )}
+          {person === "you" && (
           <Panel title="How the rating works">
             <div className="small muted stack" style={{ gap: 4 }}>
               {PARTS.filter((p) => weightsFor(month)[p] > 0).map((p) => (
@@ -143,6 +209,7 @@ export default function PlayerCard() {
               </div>
             </div>
           </Panel>
+          )}
         </div>
       </div>
     </>

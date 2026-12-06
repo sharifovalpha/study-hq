@@ -124,6 +124,10 @@ export type WeeklyAvailability = [number, number, number, number, number, number
 export interface Settings {
   /** Name printed on your player card. */
   playerName: string;
+  /** Your name in the race (Rivals page, trash talk, pop-ups). Missing = your player card name. */
+  raceName?: string;
+  /** Show a rival's trash talk when you open the app. Missing = on. */
+  popups?: boolean;
   /** The day you started using the app; rivals start racing from here. */
   startDate: string;
   availability: WeeklyAvailability;

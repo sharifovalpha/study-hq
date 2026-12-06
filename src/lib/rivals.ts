@@ -54,10 +54,22 @@ export function rivalLevel(seed: string, id: RivalId): number {
   return shuffled[RIVAL_IDS.indexOf(id)];
 }
 
-/** The name to show: your chosen name, or "Rival 1"…"Rival 5". "you" → your player name. */
+/**
+ * The name to show in the race: a rival's chosen name (or "Rival 1"…"Rival 5").
+ * For you: your race name, else your player card name, else "You".
+ * (Your player card itself always uses the player card name.)
+ */
 export function personName(data: AppData, id: PersonId): string {
-  if (id === "you") return data.settings.playerName && data.settings.playerName !== "Me" ? data.settings.playerName : "You";
+  if (id === "you") return yourRaceName(data) ?? "You";
   return data.settings.rivalNames?.[id]?.trim() || `Rival ${RIVAL_IDS.indexOf(id) + 1}`;
+}
+
+/** Your race name, falling back to the player card name. null if neither is set. */
+export function yourRaceName(data: AppData): string | null {
+  const race = data.settings.raceName?.trim();
+  if (race) return race;
+  const card = data.settings.playerName?.trim();
+  return card && card !== "Me" ? card : null;
 }
 
 export function personColor(id: PersonId): string {

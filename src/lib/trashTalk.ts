@@ -22,7 +22,7 @@
 import type { AppData } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { streak } from "./stats";
-import { RIVAL_IDS, rand, rivalHistory, type RivalId } from "./rivals";
+import { RIVAL_IDS, rand, rivalHistory, yourRaceName, type RivalId } from "./rivals";
 
 export type Situation =
   | "intro" | "youSkipped" | "rivalOff" | "youBeatMe" | "farAhead" | "slightlyAhead" | "youAhead" | "streak" | "neutral";
@@ -176,8 +176,8 @@ export function situationFor(
     yh: yh.toFixed(1),
     diff: Math.abs(yh - rh).toFixed(1),
     streak: String(currentStreak),
-    // Your name from Settings; "friend" until you set one (so lines never read "I see you, you").
-    you: data.settings.playerName && data.settings.playerName !== "Me" ? data.settings.playerName : "friend",
+    // Your race name (or card name); "friend" until you set one (so lines never read "I see you, you").
+    you: yourRaceName(data) ?? "friend",
     free: String(data.settings.availability[weekdayIndex(date)])
   };
 
