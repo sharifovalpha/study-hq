@@ -20,7 +20,7 @@
 // as a person.
 // ---------------------------------------------------------------------------
 
-import type { AppData } from "../types";
+import type { AppData, MyTalk } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { streak } from "./stats";
 import { RIVAL_IDS, rand, rivalHistory, rivalMasteryFor, yourMasteryGains, yourRaceName, type RivalId } from "./rivals";
@@ -370,3 +370,124 @@ export function allLines(): string[] {
 
 // Exported for tests: how many lines exist per situation.
 export const BANK_SIZES = Object.fromEntries(Object.entries(BANK).map(([k, v]) => [k, v.length]));
+
+// ---------------------------------------------------------------------------
+// YOUR trash talk: once a day you can call out one rival, and they answer
+// straight away with a comeback chosen by how the race is really going
+// between you two (last 7 finished days: hours, mastery, efficiency).
+// The comeback is worked out from your message's id and the race data, so it
+// is the same on every device and doesn't change when you reopen the app.
+// ---------------------------------------------------------------------------
+
+type ComebackKind = "hoursAhead" | "youHoursAhead" | "masteryAhead" | "youMasteryAhead" | "moreEfficient" | "youMoreEfficient" | "even";
+
+const COMEBACKS: Record<ComebackKind, string[]> = {
+  hoursAhead: [
+    "Big words for someone {gap} h behind me this week.",
+    "Talk is cheap. Hours aren't. I'm {gap} h ahead.",
+    "You type faster than you study. {gap} h behind, remember?",
+    "Cute message. Now go log a session.",
+    "Say that again when you've closed the {gap} h gap.",
+    "I'd answer properly, but I'm busy studying. As usual."
+  ],
+  youHoursAhead: [
+    "Fine, you're {gap} h ahead this week. Say that again next week.",
+    "Enjoy the lead while you have it. I'm coming.",
+    "Okay, you earned the right to talk. This week.",
+    "{gap} h ahead and already showing off? Stay humble, keep studying.",
+    "Noted. Screenshotted. Will be used against you when I pass you."
+  ],
+  masteryAhead: [
+    "Bold, coming from someone {mgap} mastery points behind me.",
+    "You've got the words. I've got the mastery points.",
+    "Funny. Now explain eigenvalues without your notes.",
+    "{mgap} points ahead of you on mastery. Keep typing, I'll keep learning."
+  ],
+  youMasteryAhead: [
+    "You're learning faster than me right now. Doesn't mean you can talk.",
+    "Fine, your mastery is up. Mine's coming back next week.",
+    "{mgap} more mastery points and suddenly you're a comedian.",
+    "Okay, you're out-learning me. For now."
+  ],
+  moreEfficient: [
+    "My hours count for more than yours. {reff} points per hour, by the way.",
+    "You study long. I study well. Think about it.",
+    "Less talking, more remembering. My points per hour say hi."
+  ],
+  youMoreEfficient: [
+    "Efficient, sure. Now try being efficient AND consistent.",
+    "You learn fast. Shame about the hours.",
+    "Smart studying, I'll give you that. The race isn't over."
+  ],
+  even: [
+    "We're neck and neck. Talk after you pull ahead.",
+    "Brave. We'll see who's talking at the end of the week.",
+    "Message received. My answer is two more hours of study.",
+    "All talk until the log says otherwise.",
+    "Respectfully: prove it.",
+    "Interesting theory. Let's test it this week."
+  ]
+};
+
+export interface Comeback {
+  text: string;
+  kind: ComebackKind;
+}
+
+/** Works out the comeback to each of your messages (in one go, so it stays fast). */
+export function comebacks(data: AppData, talks: MyTalk[]): Map<string, Comeback> {
+  const result = new Map<string, Comeback>();
+  if (talks.length === 0) return result;
+  const seed = data.settings.rivalSeed ?? "";
+  const latest = talks.reduce((m, t) => (t.date > m ? t.date : m), talks[0].date);
+  const history = rivalHistory(data, latest);
+  const yourHours = new Map<string, number>();
+  for (const s of data.sessions) yourHours.set(s.date, (yourHours.get(s.date) ?? 0) + s.minutes / 60);
+  const yourMastery = yourMasteryGains(data);
+
+  for (const talk of talks) {
+    const id = talk.rivalId;
+    // The same 7 finished days the daily trash talk looks at.
+    let rivalWeek = 0, youWeek = 0, rivalM = 0, youM = 0;
+    for (let i = 1; i <= 7; i++) {
+      const d = addDays(talk.date, -i);
+      if (d < data.settings.startDate) break;
+      const rh = history[id].get(d) ?? 0;
+      rivalWeek += rh;
+      youWeek += yourHours.get(d) ?? 0;
+      rivalM += rivalMasteryFor(seed, id, d, rh);
+      youM += yourMastery.get(d) ?? 0;
+    }
+    const gap = rivalWeek - youWeek;
+    const mgap = rivalM - youM;
+    const rEff = rivalWeek > 0 ? rivalM / rivalWeek : 0;
+    const yEff = youWeek > 0 ? youM / youWeek : 0;
+
+    // Everything that's true, then a fixed random pick (based on your message's id).
+    const kinds: ComebackKind[] = [];
+    if (gap > 1) kinds.push("hoursAhead");
+    else if (gap < -1) kinds.push("youHoursAhead");
+    if (mgap > 0.5) kinds.push("masteryAhead");
+    else if (mgap < -0.5) kinds.push("youMasteryAhead");
+    if (rivalWeek > 1 && youWeek > 1) {
+      if (rEff > yEff + 0.05) kinds.push("moreEfficient");
+      else if (yEff > rEff + 0.05) kinds.push("youMoreEfficient");
+    }
+    if (kinds.length === 0) kinds.push("even");
+    const kind = kinds[Math.floor(rand(seed, talk.id, "comebackKind") * kinds.length)];
+    const lines = COMEBACKS[kind];
+    const template = lines[Math.floor(rand(seed, talk.id, "comeback") * lines.length)];
+    const fill: Record<string, string> = {
+      gap: Math.abs(gap).toFixed(1),
+      mgap: Math.abs(mgap).toFixed(1),
+      reff: rEff.toFixed(2)
+    };
+    result.set(talk.id, { kind, text: template.replace(/\{(\w+)\}/g, (_, k: string) => fill[k] ?? "") });
+  }
+  return result;
+}
+
+/** Every comeback line (for tests that check the wording). */
+export function allComebackLines(): string[] {
+  return Object.values(COMEBACKS).flat();
+}

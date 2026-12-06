@@ -6,6 +6,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { useStore } from "../store/StoreContext";
 import { PageHead, Panel } from "../components/ui";
 import RivalAvatar, { initials, usePhotoUrls } from "../components/RivalAvatar";
+import MyTrashTalk, { MyTalkHistory } from "../components/MyTrashTalk";
 import {
   PEOPLE, headToHead, personColor, personName, personStats, raceTable, type PersonId
 } from "../lib/rivals";
@@ -135,6 +136,8 @@ export default function Rivals() {
 
         {/* 2. Trash talk */}
         <Panel title="Today's trash talk">
+          {/* Your own message for today (and the reply), above the rivals' lines. */}
+          <MyTrashTalk />
           {talk.map((t) => (
             <div key={t.id} className="talk">
               <RivalAvatar id={t.id} size={34} />
@@ -266,6 +269,12 @@ export default function Rivals() {
           </p>
         </Panel>
       </div>
+
+      {/* Your earlier trash talk and the replies */}
+      <details className="panel history" style={{ marginTop: 16 }}>
+        <summary><h2 style={{ display: "inline" }}>Past trash talk</h2></summary>
+        <div style={{ marginTop: 12 }}><MyTalkHistory /></div>
+      </details>
 
       {/* 6. Last 14 days grid */}
       <div style={{ marginTop: 16 }}>

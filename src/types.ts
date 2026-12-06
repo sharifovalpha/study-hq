@@ -147,6 +147,15 @@ export interface Settings {
   rivalsVersion?: number;
 }
 
+/** Your own daily trash talk, aimed at one rival. One per day; editable until midnight. */
+export interface MyTalk {
+  id: ID;
+  date: string;
+  /** Which rival slot it's aimed at ("r1"–"r5"). */
+  rivalId: "r1" | "r2" | "r3" | "r4" | "r5";
+  text: string;
+}
+
 export interface AppData {
   version: 1;
   updatedAt: string;
@@ -159,4 +168,6 @@ export interface AppData {
   goals: Goal[];
   sessions: StudySession[];
   tests: TestResult[];
+  /** Your daily trash talk to rivals (missing in older data = none yet). */
+  myTalk?: MyTalk[];
 }

@@ -199,6 +199,18 @@ form.form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .subject-row:hover .grow { color: var(--accent); }
 .topic-row { display: flex; gap: 10px; padding: 4px 0 4px 20px; font-size: 0.88rem; color: var(--muted); }
 
+/* ---------- Your trash talk ---------- */
+.my-talk { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 6px; }
+.composer { display: flex; flex-direction: column; gap: 8px; }
+.composer textarea { width: 100%; resize: vertical; }
+.talk.mine { justify-content: flex-end; }
+.talk.mine .bubble { background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.exchange .talk:not(.mine) { padding-left: 24px; }
+details.history summary { cursor: pointer; list-style: none; }
+details.history summary::-webkit-details-marker { display: none; }
+details.history summary::before { content: "▸ "; color: var(--muted); }
+details.history[open] summary::before { content: "▾ "; }
+
 /* ---------- Trash-talk pop-up ---------- */
 .talk-popup {
   position: fixed; z-index: 40; right: 20px; bottom: 20px; max-width: min(380px, calc(100vw - 32px));

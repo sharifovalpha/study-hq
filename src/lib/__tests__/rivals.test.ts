@@ -7,7 +7,7 @@ import {
   yourMasteryGains, type RivalId
 } from "../rivals";
 import { tidyData } from "../topics";
-import { allLines, dailyTalk } from "../trashTalk";
+import { allComebackLines, allLines, comebacks, dailyTalk } from "../trashTalk";
 
 const START = "2025-01-01";
 const END = "2026-12-31"; // two years of rival history
@@ -256,5 +256,41 @@ describe("trash talk about mastery and efficiency", () => {
     const masteryTalk = ["masteryAhead", "youMasteryAhead", "efficiencyAhead", "youMoreEfficient", "lessHoursMoreMastery", "moreHoursLessMastery"];
     expect(masteryTalk.some((s) => topics.has(s as never))).toBe(true);
     expect(topics.has("lessHoursMoreMastery") || topics.has("youMoreEfficient")).toBe(true);
+  });
+});
+
+describe("your daily trash talk", () => {
+  it("never uses level words in any comeback", () => {
+    for (const line of allComebackLines()) expect(line).not.toMatch(/%|perfect|above|below|level/i);
+  });
+
+  it("answers based on the race: a rival far ahead on hours throws it back at you", () => {
+    const data = dataWithSeed("comeback");
+    data.settings.startDate = "2026-11-01"; // you logged nothing: every rival is ahead
+    const talks = RIVAL_IDS.map((id, i) => ({ id: `t${i}`, date: "2026-12-07", rivalId: id, text: "Catch me if you can" }));
+    const replies = comebacks(data, talks);
+    for (const t of talks) {
+      const r = replies.get(t.id)!;
+      expect(["hoursAhead", "masteryAhead"]).toContain(r.kind);
+      expect(r.text).not.toMatch(/\{\w+\}/); // placeholders filled in
+    }
+  });
+
+  it("admits it when you're ahead", () => {
+    const data = dataWithSeed("comeback2");
+    data.settings.startDate = "2026-11-01";
+    data.settings.availability = [1, 1, 1, 1, 1, 1, 1]; // rivals have little free time to use
+    for (let i = 1; i <= 7; i++) data.sessions.push({ id: `s${i}`, subjectId: data.subjects[0].id, date: addDays("2026-12-07", -i), minutes: 300 });
+    const reply = comebacks(data, [{ id: "x", date: "2026-12-07", rivalId: "r1", text: "Too slow" }]).get("x")!;
+    expect(["youHoursAhead", "youMasteryAhead", "youMoreEfficient", "masteryAhead", "moreEfficient"]).toContain(reply.kind);
+    expect(reply.kind).not.toBe("hoursAhead");
+  });
+
+  it("gives the same reply every time, even after you edit your text", () => {
+    const data = dataWithSeed("stable");
+    data.settings.startDate = "2026-11-01";
+    const a = comebacks(data, [{ id: "same", date: "2026-12-07", rivalId: "r2", text: "First version" }]).get("same");
+    const b = comebacks(data, [{ id: "same", date: "2026-12-07", rivalId: "r2", text: "Edited version" }]).get("same");
+    expect(a).toEqual(b);
   });
 });
