@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../store/StoreContext";
 import type { Backend } from "../store/backend";
-import { personColor, personName, type PersonId } from "../lib/rivals";
+import { PEOPLE, personColor, personName, type PersonId } from "../lib/rivals";
 
 // Remembered links: file key → { url, when it was fetched }.
 const urlCache = new Map<string, { url: Promise<string | null>; at: number }>();
@@ -35,13 +35,45 @@ export function useFileUrl(backend: Backend, key?: string): string | null {
   return url;
 }
 
+/**
+ * Photo links for everyone at once ("you" + the five rivals), for places that
+ * draw their own pictures, such as the race chart. Missing photo → null.
+ */
+export function usePhotoUrls(): Record<PersonId, string | null> {
+  const { data, backend } = useStore();
+  const empty = Object.fromEntries(PEOPLE.map((p) => [p, null])) as Record<PersonId, string | null>;
+  const [urls, setUrls] = useState(empty);
+  const keys = PEOPLE.map((p) => data.settings.photos?.[p] ?? "").join("|");
+  useEffect(() => {
+    let alive = true;
+    Promise.all(
+      PEOPLE.map(async (p) => {
+        const key = data.settings.photos?.[p];
+        if (!key) return [p, null] as const;
+        let cached = urlCache.get(key);
+        if (!cached || Date.now() - cached.at > LINK_LIFETIME_MS) {
+          cached = { url: backend.getFileUrl(key), at: Date.now() };
+          urlCache.set(key, cached);
+        }
+        return [p, await cached.url.catch(() => null)] as const;
+      })
+    ).then((pairs) => alive && setUrls(Object.fromEntries(pairs) as Record<PersonId, string | null>));
+    return () => {
+      alive = false;
+    };
+    // `keys` changes only when a photo is added, replaced or removed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keys, backend]);
+  return urls;
+}
+
 /** Forget a remembered link (after a photo is replaced or removed). */
 export function forgetFileUrl(key?: string) {
   if (key) urlCache.delete(key);
 }
 
 /** Up to two initials from a name: "Rival 3" → "R3", "Night Owl" → "NO", "You" → "You". */
-function initials(name: string): string {
+export function initials(name: string): string {
   if (name === "You") return "You";
   const words = name.trim().split(/\s+/);
   return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();

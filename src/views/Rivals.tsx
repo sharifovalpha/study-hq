@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStore } from "../store/StoreContext";
 import { PageHead, Panel } from "../components/ui";
-import RivalAvatar from "../components/RivalAvatar";
+import RivalAvatar, { initials, usePhotoUrls } from "../components/RivalAvatar";
 import {
   PEOPLE, headToHead, personColor, personName, personStats, raceTable, type PersonId
 } from "../lib/rivals";
@@ -23,6 +23,7 @@ export default function Rivals() {
   const { data } = useStore();
   const [days, setDays] = useState(7);
   const [hidden, setHidden] = useState<Set<PersonId>>(new Set());
+  const photos = usePhotoUrls(); // for the photo markers at the end of each line
 
   // Re-draw every minute so rivals' "so far today" hours keep building up.
   const [now, setNow] = useState(() => new Date());
@@ -60,7 +61,7 @@ export default function Rivals() {
   finals.forEach((f, i) => {
     const closeToPrevious = i > 0 && finals[i - 1].v - f.v < top * 0.08;
     group = closeToPrevious ? group + 1 : 0;
-    markerShift[f.p] = -group * 22; // step left: 0, −22, −44 px…
+    markerShift[f.p] = -group * 26; // step left: 0, −26, −52 px…
   });
 
   const toggle = (id: PersonId) =>
@@ -125,13 +126,13 @@ export default function Rivals() {
           {PEOPLE.map((p) => (
             <button key={p} className="btn small" onClick={() => toggle(p)} style={{ opacity: hidden.has(p) ? 0.35 : 1 }}
               aria-pressed={!hidden.has(p)}>
-              <span className="dot" style={{ background: personColor(p) }} />{personName(data, p)}
+              <RivalAvatar id={p} size={20} />{personName(data, p)}
             </button>
           ))}
         </div>
         <div style={{ width: "100%", height: 300 }}>
           <ResponsiveContainer>
-            <LineChart data={chartRows} margin={{ top: 10, right: 34, left: -18, bottom: 0 }}>
+            <LineChart data={chartRows} margin={{ top: 14, right: 38, left: -18, bottom: 0 }}>
               <CartesianGrid stroke="#26324d" strokeDasharray="3 3" />
               <XAxis dataKey="date" tickFormatter={(d) => (d === "start" ? "Start" : niceDate(String(d)))} stroke="#8b96ad" fontSize={12} minTickGap={24} />
               <YAxis stroke="#8b96ad" fontSize={12} unit="h" />
@@ -148,11 +149,23 @@ export default function Rivals() {
                   // A small labelled marker at the end of each line, so you can tell who is who.
                   label={(props: { index?: number; x?: number; y?: number }) =>
                     props.index === lastRow && props.x !== undefined && props.y !== undefined ? (
-                      <g key={p} transform={`translate(${markerShift[p] ?? 0}, 0)`}>
-                        <circle cx={props.x} cy={props.y} r={9} fill={personColor(p)} stroke="#0b1120" strokeWidth={1.5} />
-                        <text x={props.x} y={props.y} dy={3.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="#0b1120">
-                          {p === "you" ? "You" : personName(data, p)[0].toUpperCase()}
-                        </text>
+                      // A small round photo (or initials) in the person's colour at the end of the line.
+                      <g key={p} transform={`translate(${markerShift[p] ?? 0}, 0)`} className="line-marker">
+                        <clipPath id={`marker-clip-${p}`}>
+                          <circle cx={props.x} cy={props.y} r={10} />
+                        </clipPath>
+                        <circle cx={props.x} cy={props.y} r={12} fill={personColor(p)} />
+                        {photos[p] ? (
+                          <image href={photos[p]!} x={props.x - 10} y={props.y - 10} width={20} height={20}
+                            clipPath={`url(#marker-clip-${p})`} preserveAspectRatio="xMidYMid slice" />
+                        ) : (
+                          <>
+                            <circle cx={props.x} cy={props.y} r={10} fill="#131c31" />
+                            <text x={props.x} y={props.y} dy={3} textAnchor="middle" fontSize={8} fontWeight={700} fill={personColor(p)}>
+                              {initials(personName(data, p))}
+                            </text>
+                          </>
+                        )}
                       </g>
                     ) : <g key={`${p}-${props.index}`} />
                   }
@@ -201,7 +214,7 @@ export default function Rivals() {
                   const h2h = s.id === "you" ? null : headToHead(table, s.id);
                   return (
                     <tr key={s.id}>
-                      <td><span className="dot" style={{ background: personColor(s.id), marginRight: 6 }} />{personName(data, s.id)}</td>
+                      <td><span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><RivalAvatar id={s.id} size={22} />{personName(data, s.id)}</span></td>
                       <td>{s.average.toFixed(1)} h</td>
                       <td>{s.best.toFixed(1)} h</td>
                       <td>{s.daysOff}</td>
