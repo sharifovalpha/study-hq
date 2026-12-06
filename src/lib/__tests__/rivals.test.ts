@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultData } from "../defaults";
 import { addDays, weekdayIndex } from "../dates";
-import { RIVAL_IDS, dayProgress, personName, raceTable, rivalHistory, rivalLevel, type RivalId } from "../rivals";
+import {
+  BASE_MASTERY_PER_HOUR, RIVAL_IDS, dayProgress, personName, raceTable, rivalEfficiency, rivalHistory, rivalLevel,
+  yourMasteryGains, type RivalId
+} from "../rivals";
 import { tidyData } from "../topics";
 import { dailyTalk } from "../trashTalk";
 
@@ -187,5 +190,47 @@ describe("levels stay secret", () => {
     expect(tidy.settings.rivalsVersion).toBe(2);
     // Running it again changes nothing (it only happens once).
     expect(tidyData(tidy).settings.rivalSeed).toBe(tidy.settings.rivalSeed);
+  });
+});
+
+describe("mastery and efficiency race", () => {
+  it("counts your test-based gains fully and self-ratings at half", () => {
+    const data = dataWithSeed("m");
+    const t = data.topics[0];
+    t.masteryLog = [
+      { date: "2026-12-01", value: 2, source: "manual" }, // 0 → 2, self-rated: +1
+      { date: "2026-12-02", value: 4, source: "test" }, //   2 → 4, test: +2
+      { date: "2026-12-03", value: 3, source: "test" } //    4 → 3, test: −1 (drops count)
+    ];
+    const gains = yourMasteryGains(data);
+    expect(gains.get("2026-12-01")).toBeCloseTo(1);
+    expect(gains.get("2026-12-02")).toBeCloseTo(2);
+    expect(gains.get("2026-12-03")).toBeCloseTo(-1);
+  });
+
+  it("shuffles efficiency separately from hours (no single 'best' rival)", () => {
+    // For some accounts, the rival with the most hours is NOT the most efficient.
+    const differs = ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"].some((seed) => {
+      const mostHours = [...RIVAL_IDS].sort((a, b) => rivalLevel(seed, b) - rivalLevel(seed, a))[0];
+      const mostEfficient = [...RIVAL_IDS].sort((a, b) => rivalEfficiency(seed, b) - rivalEfficiency(seed, a))[0];
+      return mostHours !== mostEfficient;
+    });
+    expect(differs).toBe(true);
+    for (const seed of ["e1", "e2"]) {
+      expect(RIVAL_IDS.map((id) => rivalEfficiency(seed, id)).sort()).toEqual([0.75, 0.9, 1, 1.15, 1.35]);
+    }
+  });
+
+  it("works out each rival's efficiency close to its secret level over time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 31, 23, 59));
+    const data = dataWithSeed("eff");
+    data.settings.startDate = "2026-01-01";
+    const table = raceTable(data, 365);
+    for (const id of RIVAL_IDS) {
+      const eff = table.efficiency[id][table.efficiency[id].length - 1]!;
+      expect(Math.abs(eff - BASE_MASTERY_PER_HOUR * rivalEfficiency("eff", id))).toBeLessThan(0.05);
+    }
+    vi.useRealTimers();
   });
 });

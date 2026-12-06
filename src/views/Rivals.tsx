@@ -13,6 +13,21 @@ import { dailyTalk } from "../lib/trashTalk";
 import { niceDate, today, weekdayIndex } from "../lib/dates";
 import { formatHours } from "../lib/stats";
 
+// The three race graphs. Each rival has separate secret levels for hours and
+// for efficiency, so the leader of one graph tells you nothing about the others.
+type Metric = "hours" | "mastery" | "efficiency";
+const METRICS: { id: Metric; label: string; unit: string; help: string }[] = [
+  { id: "hours", label: "Hours", unit: "h", help: "Total hours studied. The steeper a line climbs, the more that person studied." },
+  {
+    id: "mastery", label: "Mastery gained", unit: "pts",
+    help: "Topic levels gained (2 → 4 = +2 pts). Levels set by a test count fully; self-ratings count half. Drops count as minus."
+  },
+  {
+    id: "efficiency", label: "Efficiency", unit: "pts/h",
+    help: "Mastery gained per hour studied, over this window. Studying less but learning more scores higher."
+  }
+];
+
 const WINDOWS = [
   { days: 7, label: "7 days" },
   { days: 14, label: "14 days" },
@@ -23,6 +38,8 @@ export default function Rivals() {
   const { data } = useStore();
   const [days, setDays] = useState(7);
   const [hidden, setHidden] = useState<Set<PersonId>>(new Set());
+  const [metric, setMetric] = useState<Metric>("hours");
+  const metricInfo = METRICS.find((m) => m.id === metric)!;
   const photos = usePhotoUrls(); // for the photo markers at the end of each line
 
   // Re-draw every minute so rivals' "so far today" hours keep building up.
@@ -40,13 +57,17 @@ export default function Rivals() {
   const last = table.dates.length - 1;
   const todayFree = data.settings.availability[weekdayIndex(today())];
 
-  // Line chart rows: a shared start line at 0 h, then one row per date with
-  // each person's running total – so everyone starts the race together.
-  const startRow: Record<string, string | number> = { date: "start" };
-  for (const p of PEOPLE) startRow[p] = 0;
+  // The values to draw for the selected graph, per person and date.
+  const series = (p: PersonId): (number | null)[] =>
+    metric === "hours" ? table.cumulative[p] : metric === "mastery" ? table.masteryCumulative[p] : table.efficiency[p];
+
+  // Line chart rows: a shared start line (0 for totals; efficiency has no
+  // value until someone has studied), then one row per date.
+  const startRow: Record<string, string | number | null> = { date: "start" };
+  for (const p of PEOPLE) startRow[p] = metric === "efficiency" ? null : 0;
   const chartRows = [startRow, ...table.dates.map((date, i) => {
-    const row: Record<string, string | number> = { date };
-    for (const p of PEOPLE) row[p] = table.cumulative[p][i];
+    const row: Record<string, string | number | null> = { date };
+    for (const p of PEOPLE) row[p] = series(p)[i];
     return row;
   })];
   const lastRow = chartRows.length - 1;
@@ -54,8 +75,8 @@ export default function Rivals() {
   // End markers: if two people finish close together, shift the later ones
   // sideways so the markers don't sit on top of each other.
   const visible = PEOPLE.filter((p) => !hidden.has(p));
-  const finals = visible.map((p) => ({ p, v: table.cumulative[p][last] ?? 0 })).sort((a, b) => b.v - a.v);
-  const top = Math.max(1, ...finals.map((f) => f.v));
+  const finals = visible.map((p) => ({ p, v: series(p)[last] ?? 0 })).sort((a, b) => b.v - a.v);
+  const top = Math.max(0.01, ...finals.map((f) => Math.abs(f.v)));
   const markerShift: Partial<Record<PersonId, number>> = {};
   let group = 0;
   finals.forEach((f, i) => {
@@ -71,8 +92,14 @@ export default function Rivals() {
       return n;
     });
 
-  const youTotal = stats.find((s) => s.id === "you")!.total;
-  const maxTotal = Math.max(1, ...stats.map((s) => s.total));
+  // Standings follow the selected graph.
+  const valueOf = (st: (typeof stats)[number]) =>
+    metric === "hours" ? st.total : metric === "mastery" ? st.mastery : st.efficiency ?? 0;
+  const ranked = [...stats].sort((a, b) => valueOf(b) - valueOf(a));
+  const youValue = valueOf(stats.find((st) => st.id === "you")!);
+  const maxValue = Math.max(0.01, ...stats.map((st) => Math.abs(valueOf(st))));
+  const decimals = metric === "efficiency" ? 2 : 1;
+  const fmt = (v: number) => (metric === "hours" ? formatHours(v) : `${v.toFixed(decimals)} ${metricInfo.unit}`);
   const todayMax = Math.max(todayFree, 0.5, ...PEOPLE.map((p) => table.daily[p][last] ?? 0));
 
   return (
@@ -121,7 +148,13 @@ export default function Rivals() {
       </div>
 
       {/* 3. The race: running totals */}
-      <Panel title={`The race: total hours, last ${days} days`}>
+      <Panel title={`The race: ${metricInfo.label.toLowerCase()}, last ${days} days`}>
+        <div className="tabs" role="tablist" aria-label="Race graph">
+          {METRICS.map((m) => (
+            <button key={m.id} role="tab" aria-selected={metric === m.id} className={metric === m.id ? "active" : ""}
+              onClick={() => setMetric(m.id)}>{m.label}</button>
+          ))}
+        </div>
         <div className="row" style={{ marginBottom: 10, gap: 6 }}>
           {PEOPLE.map((p) => (
             <button key={p} className="btn small" onClick={() => toggle(p)} style={{ opacity: hidden.has(p) ? 0.35 : 1 }}
@@ -135,10 +168,10 @@ export default function Rivals() {
             <LineChart data={chartRows} margin={{ top: 14, right: 38, left: -18, bottom: 0 }}>
               <CartesianGrid stroke="#26324d" strokeDasharray="3 3" />
               <XAxis dataKey="date" tickFormatter={(d) => (d === "start" ? "Start" : niceDate(String(d)))} stroke="#8b96ad" fontSize={12} minTickGap={24} />
-              <YAxis stroke="#8b96ad" fontSize={12} unit="h" />
+              <YAxis stroke="#8b96ad" fontSize={12} unit={metric === "hours" ? "h" : ""} />
               <Tooltip
                 labelFormatter={(d) => (d === "start" ? "Start of window" : niceDate(String(d)) + (d === today() ? " (so far)" : ""))}
-                formatter={(v: number, id: string) => [`${v} h`, personName(data, id as PersonId)]}
+                formatter={(v: number, id: string) => [`${v} ${metricInfo.unit}`, personName(data, id as PersonId)]}
                 itemSorter={(item) => -(item.value as number)}
                 contentStyle={{ background: "#131c31", border: "1px solid #26324d", borderRadius: 10 }}
               />
@@ -175,26 +208,26 @@ export default function Rivals() {
           </ResponsiveContainer>
         </div>
         <p className="small muted" style={{ marginBottom: 0 }}>
-          Each line is a running total: the steeper it climbs, the more that person studied. Tap a name to hide or show it.
+          {metricInfo.help} Tap a name to hide or show it.
         </p>
       </Panel>
 
       <div className="grid two" style={{ marginTop: 16 }}>
         {/* 4. Standings */}
-        <Panel title={`Standings: last ${days} days`}>
-          {stats.map((s, i) => (
+        <Panel title={`Standings: ${metricInfo.label.toLowerCase()}, last ${days} days`}>
+          {ranked.map((s, i) => (
             <div key={s.id} className="hbar">
               <span className="muted" style={{ width: 16 }}>{i + 1}</span>
               <RivalAvatar id={s.id} size={30} />
               <div className="grow">
                 <div className="small">{personName(data, s.id)}</div>
-                <div className="track"><div style={{ width: `${(s.total / maxTotal) * 100}%`, background: personColor(s.id) }} /></div>
+                <div className="track"><div style={{ width: `${(Math.max(0, valueOf(s)) / maxValue) * 100}%`, background: personColor(s.id) }} /></div>
               </div>
               <span className="num">
-                {formatHours(s.total)}
+                {fmt(valueOf(s))}
                 {s.id !== "you" && (
                   <div className="small muted" style={{ fontWeight: 400 }}>
-                    {s.total > youTotal ? `+${(s.total - youTotal).toFixed(1)} h` : s.total < youTotal ? `−${(youTotal - s.total).toFixed(1)} h` : "tied"}
+                    {valueOf(s) > youValue ? `+${(valueOf(s) - youValue).toFixed(decimals)}` : valueOf(s) < youValue ? `−${(youValue - valueOf(s)).toFixed(decimals)}` : "tied"}
                   </div>
                 )}
               </span>
@@ -207,7 +240,7 @@ export default function Rivals() {
           <div className="grid-scroll">
             <table className="stats-table">
               <thead>
-                <tr><th>Who</th><th>Avg/day</th><th>Best day</th><th>Days off</th><th>You beat them</th></tr>
+                <tr><th>Who</th><th>Avg/day</th><th>Best day</th><th>Days off</th><th>Mastery</th><th>Pts/h</th><th>You beat them</th></tr>
               </thead>
               <tbody>
                 {stats.map((s) => {
@@ -218,6 +251,8 @@ export default function Rivals() {
                       <td>{s.average.toFixed(1)} h</td>
                       <td>{s.best.toFixed(1)} h</td>
                       <td>{s.daysOff}</td>
+                      <td>{s.mastery.toFixed(1)}</td>
+                      <td>{s.efficiency === null ? "–" : s.efficiency.toFixed(2)}</td>
                       <td>{h2h ? `${h2h.wins} of ${h2h.days} days` : "–"}</td>
                     </tr>
                   );
@@ -226,7 +261,8 @@ export default function Rivals() {
             </table>
           </div>
           <p className="small muted" style={{ marginBottom: 0 }}>
-            "Days off" counts finished days with free time planned but nothing studied. Today isn't counted until it's over.
+            "Days off" counts finished days with free time planned but nothing studied. "You beat them" compares hours per day.
+            Mastery and pts/h cover this window. Today isn't counted until it's over.
           </p>
         </Panel>
       </div>

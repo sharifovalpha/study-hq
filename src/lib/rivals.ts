@@ -54,6 +54,65 @@ export function rivalLevel(seed: string, id: RivalId): number {
   return shuffled[RIVAL_IDS.indexOf(id)];
 }
 
+// --- Mastery and efficiency -------------------------------------------------
+//
+// Besides hours, the race tracks MASTERY GAINED (topic levels gained) and
+// EFFICIENCY (mastery gained per hour). Each rival has a second secret level
+// for efficiency, shuffled SEPARATELY from its hours level – so the rival who
+// studies most may learn slowly, and no single rival is "the best".
+
+/** Efficiency levels (× the base learning rate). Which rival gets which is secret. */
+const EFFICIENCY_LEVELS = [0.75, 0.9, 1.0, 1.15, 1.35];
+
+/**
+ * Base learning rate: mastery points gained per hour of study for an
+ * "average" version of you. Rough starting value; can be tuned once real
+ * data shows how fast you actually gain mastery.
+ */
+export const BASE_MASTERY_PER_HOUR = 0.3;
+
+/** A rival's secret efficiency (shuffled with a different label than hours). */
+export function rivalEfficiency(seed: string, id: RivalId): number {
+  const shuffled = [...EFFICIENCY_LEVELS].sort((a, b) => rand(seed, "efficiency", a) - rand(seed, "efficiency", b));
+  return shuffled[RIVAL_IDS.indexOf(id)];
+}
+
+/**
+ * A rival's mastery gained on a day: their hours × base rate × their
+ * efficiency × that day's luck (some sessions click, some don't).
+ */
+function rivalMasteryFor(seed: string, id: RivalId, date: string, hours: number): number {
+  if (hours <= 0) return 0;
+  // Bell-curve luck around 1 (same method as the mood in rivalHistory).
+  const u = Math.max(1e-9, rand(seed, id, "learn", date));
+  const v = rand(seed, id, "learn2", date);
+  const normal = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  const luck = Math.exp(0.35 * normal - 0.35 ** 2 / 2);
+  return hours * BASE_MASTERY_PER_HOUR * rivalEfficiency(seed, id) * luck;
+}
+
+/**
+ * Your mastery gained per day, from your topic ratings.
+ * Each rating counts as the change from that topic's previous level
+ * (2 → 4 = +2; drops count as minus). Ratings set by a test count fully;
+ * self-ratings (and older ratings without a source) count half, because
+ * they're easy to inflate.
+ */
+export function yourMasteryGains(data: AppData): Map<string, number> {
+  const gains = new Map<string, number>();
+  for (const topic of data.topics) {
+    // Oldest first; entries on the same day keep the order they were added.
+    const entries = topic.masteryLog.map((e, i) => ({ ...e, i })).sort((a, b) => a.date.localeCompare(b.date) || a.i - b.i);
+    let previous = 0;
+    for (const e of entries) {
+      const weight = e.source === "test" ? 1 : 0.5;
+      gains.set(e.date, (gains.get(e.date) ?? 0) + (e.value - previous) * weight);
+      previous = e.value;
+    }
+  }
+  return gains;
+}
+
 /**
  * The name to show in the race: a rival's chosen name (or "Rival 1"…"Rival 5").
  * For you: your race name, else your player card name, else "You".
@@ -197,8 +256,14 @@ export interface RaceTable {
   dates: string[];
   /** Hours per person per date (same order as `dates`). Today = so far. */
   daily: Record<PersonId, number[]>;
-  /** Running totals per person (same order as `dates`). */
+  /** Running hour totals per person (same order as `dates`). */
   cumulative: Record<PersonId, number[]>;
+  /** Mastery points gained per person per date. */
+  masteryDaily: Record<PersonId, number[]>;
+  /** Running mastery totals per person. */
+  masteryCumulative: Record<PersonId, number[]>;
+  /** Running efficiency (mastery ÷ hours so far in the window); null before any study. */
+  efficiency: Record<PersonId, (number | null)[]>;
 }
 
 export const PEOPLE: PersonId[] = ["you", ...RIVAL_IDS];
@@ -222,17 +287,35 @@ export function raceTable(data: AppData, days: number, now: Date = new Date()): 
       return d === todayStr ? Math.round(full * dayProgress(data, id, now) * 10) / 10 : full;
     });
   }
-  const cumulative = {} as Record<PersonId, number[]>;
-  for (const p of PEOPLE) {
-    let sum = 0;
-    cumulative[p] = daily[p].map((h) => Math.round((sum += h) * 10) / 10);
+  // Mastery gained: yours from your ratings, rivals' simulated from their hours.
+  const seed = data.settings.rivalSeed ?? "no-seed";
+  const yourGains = yourMasteryGains(data);
+  const masteryDaily = {} as Record<PersonId, number[]>;
+  masteryDaily.you = dates.map((d) => Math.round((yourGains.get(d) ?? 0) * 10) / 10);
+  for (const id of RIVAL_IDS) {
+    masteryDaily[id] = dates.map((d, i) => Math.round(rivalMasteryFor(seed, id, d, daily[id][i]) * 10) / 10);
   }
-  return { dates, daily, cumulative };
+
+  const cumulative = {} as Record<PersonId, number[]>;
+  const masteryCumulative = {} as Record<PersonId, number[]>;
+  const efficiency = {} as Record<PersonId, (number | null)[]>;
+  for (const p of PEOPLE) {
+    let hours = 0;
+    let mastery = 0;
+    cumulative[p] = daily[p].map((h) => Math.round((hours += h) * 10) / 10);
+    masteryCumulative[p] = masteryDaily[p].map((m) => Math.round((mastery += m) * 10) / 10);
+    efficiency[p] = cumulative[p].map((h, i) => (h > 0 ? Math.round((masteryCumulative[p][i] / h) * 100) / 100 : null));
+  }
+  return { dates, daily, cumulative, masteryDaily, masteryCumulative, efficiency };
 }
 
 export interface PersonStats {
   id: PersonId;
   total: number;
+  /** Mastery points gained in the window. */
+  mastery: number;
+  /** Mastery per hour in the window (null with no hours). */
+  efficiency: number | null;
   /** Average per day over the window (today counts as so far). */
   average: number;
   best: number;
@@ -248,7 +331,11 @@ export function personStats(data: AppData, table: RaceTable): PersonStats[] {
     const daysOff = table.dates.filter(
       (d, i) => d !== todayStr && data.settings.availability[weekdayIndex(d)] > 0 && hours[i] === 0
     ).length;
-    return { id, total, average: hours.length ? total / hours.length : 0, best: Math.max(0, ...hours), daysOff };
+    const mastery = table.masteryCumulative[id][table.masteryCumulative[id].length - 1] ?? 0;
+    return {
+      id, total, mastery, efficiency: total > 0 ? mastery / total : null,
+      average: hours.length ? total / hours.length : 0, best: Math.max(0, ...hours), daysOff
+    };
   }).sort((a, b) => b.total - a.total);
 }
 
