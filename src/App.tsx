@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./components/ui";
 import TalkPopup from "./components/TalkPopup";
+import TimerBadge from "./components/TimerBadge";
 import { useStore } from "./store/StoreContext";
 import Home from "./views/Home";
 import Library from "./views/Library";
@@ -69,6 +70,8 @@ export default function App() {
       </main>
       {/* A rival's trash talk when you open the app (switch off in Settings). */}
       <TalkPopup onOpenRivals={() => go("rivals")} />
+      {/* Small live timer on every page except Log (which shows the big one). */}
+      <TimerBadge hidden={page === "log"} onOpen={() => go("log")} />
     </div>
   );
 }

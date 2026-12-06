@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { useStore } from "../store/StoreContext";
 import { PageHead, Panel, SubjectSelect } from "../components/ui";
 import TopicCombobox from "../components/TopicCombobox";
+import TimerPanel from "../components/TimerPanel";
 import { niceDate, today } from "../lib/dates";
 import { formatHours, subjectColor, subjectName } from "../lib/stats";
 import { activeTopics, findTopic, topicName } from "../lib/topics";
@@ -45,6 +46,20 @@ function Sessions() {
   const [testText, setTestText] = useState("");
   const [manualMastery, setManualMastery] = useState<number | null>(null);
   const [saved, setSaved] = useState("");
+  const [fromTimer, setFromTimer] = useState(false);
+
+  // "Log 47 min" on the timer: fill in the minutes and date, then let you add the rest.
+  const logFromTimer = (mins: number, startedOn: string) => {
+    setMinutes(mins);
+    setDate(startedOn);
+    setFromTimer(true);
+    setSaved("");
+    window.setTimeout(() => {
+      const topicBox = document.querySelector<HTMLInputElement>(".session-form [role=combobox]");
+      topicBox?.scrollIntoView({ behavior: "smooth", block: "center" });
+      topicBox?.focus();
+    }, 50);
+  };
 
   const hasTest = testText.trim() !== "";
   const percent = hasTest ? Number(testText) : null;
@@ -70,6 +85,7 @@ function Sessions() {
     setNote("");
     setTestText("");
     setManualMastery(null);
+    setFromTimer(false);
   };
 
   const remove = (id: string) => {
@@ -83,15 +99,22 @@ function Sessions() {
   const recent = [...data.sessions].reverse().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
 
   return (
+    <div className="stack" style={{ gap: 16 }}>
+    <TimerPanel onLog={logFromTimer} />
     <div className="grid two">
       <Panel title="Log a study session">
-        <form className="form" onSubmit={add}>
+        {fromTimer && (
+          <p className="small" style={{ marginTop: 0, color: "var(--good)" }}>
+            {minutes} min from the timer filled in. Add the topic and mastery (or a test), then log it.
+          </p>
+        )}
+        <form className="form session-form" onSubmit={add}>
           <label className="field">Subject <SubjectSelect value={subjectId} onChange={(v) => { setSubjectId(v); setTopicText(""); }} /></label>
           <label className="field">Topic (required)
             <TopicCombobox subjectId={subjectId} value={topicText} onChange={setTopicText} placeholder="Type or pick a topic" />
           </label>
           <label className="field">Date <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
-          <label className="field">Minutes <input type="number" min={5} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
+          <label className="field">Minutes <input type="number" min={1} step={1} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
           <div className="row" style={{ flexBasis: "100%", gap: 6 }}>
             {[25, 50, 90, 120].map((m) => (
               <button type="button" key={m} className="btn small" onClick={() => setMinutes(m)}>{m} min</button>
@@ -166,6 +189,7 @@ function Sessions() {
           })}
         </div>
       </Panel>
+    </div>
     </div>
   );
 }

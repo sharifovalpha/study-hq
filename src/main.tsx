@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import App from "./App";
 import Login from "./components/Login";
 import { StoreProvider } from "./store/StoreContext";
+import { TimerProvider } from "./store/TimerContext";
 import { createCloudBackend } from "./store/cloudBackend";
 import { supabase } from "./lib/supabase";
 import "./styles.css";
@@ -31,7 +32,9 @@ function AuthGate() {
   return (
     // key = user id: switching accounts starts completely fresh.
     <StoreProvider key={userId} backend={backend}>
-      <App />
+      <TimerProvider>
+        <App />
+      </TimerProvider>
     </StoreProvider>
   );
 }

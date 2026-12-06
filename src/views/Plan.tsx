@@ -88,7 +88,7 @@ function Deadlines() {
         <label className="field">Subject <SubjectSelect value={subjectId} onChange={setSubjectId} allowNone /></label>
         <label className="field">Due <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
         <label className="field" style={{ maxWidth: 110 }}>Est. hours
-          <input type="number" min={0.25} step={0.25} value={hours} onChange={(e) => setHours(Number(e.target.value))} />
+          <input type="number" min={0.25} step="any" value={hours} onChange={(e) => setHours(Number(e.target.value))} />
         </label>
         <button className="btn primary">Add</button>
       </form>
@@ -160,7 +160,7 @@ function Goals() {
           </select>
         </label>
         <label className="field" style={{ maxWidth: 100 }}>Target
-          <input type="number" min={0} step={metric === "mastery" ? 0.5 : 1} value={target} onChange={(e) => setTarget(Number(e.target.value))} />
+          <input type="number" min={0} step="any" value={target} onChange={(e) => setTarget(Number(e.target.value))} />
         </label>
         <label className="field">By <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
         <button className="btn primary">Add</button>

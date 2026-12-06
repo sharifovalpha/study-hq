@@ -199,6 +199,25 @@ form.form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .subject-row:hover .grow { color: var(--accent); }
 .topic-row { display: flex; gap: 10px; padding: 4px 0 4px 20px; font-size: 0.88rem; color: var(--muted); }
 
+/* ---------- Timer ---------- */
+.timer-display { font-size: clamp(3rem, 12vw, 4.5rem); font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; line-height: 1.1; }
+.timer-display.paused { color: var(--muted); }
+.timer-display.overtime { color: var(--good); }
+.timer-status { text-align: center; color: var(--muted); margin-top: 4px; }
+/* Live timer badge: in the sidebar on a laptop (above "Saved · Cloud"),
+   bottom-left above the menu bar on a phone – never covering page buttons. */
+.timer-badge {
+  position: fixed; z-index: 30; left: 22px; bottom: 44px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--accent); background: var(--panel);
+  color: var(--text); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+}
+.timer-badge span { color: var(--bad); font-size: 0.7rem; }
+.timer-badge.paused { border-color: var(--line); color: var(--muted); }
+.timer-badge.paused span { color: var(--muted); }
+.timer-badge.overtime { border-color: var(--good); color: var(--good); }
+@media (max-width: 760px) { .timer-badge { left: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); } }
+
 /* ---------- Your trash talk ---------- */
 .my-talk { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 6px; }
 .composer { display: flex; flex-direction: column; gap: 8px; }
