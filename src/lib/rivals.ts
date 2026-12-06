@@ -71,9 +71,16 @@ const EFFICIENCY_LEVELS = [0.75, 0.9, 1.0, 1.15, 1.35];
  */
 export const BASE_MASTERY_PER_HOUR = 0.3;
 
+// Shuffles are worked out once per seed and remembered (they're used thousands of times).
+const efficiencyCache = new Map<string, number[]>();
+
 /** A rival's secret efficiency (shuffled with a different label than hours). */
 export function rivalEfficiency(seed: string, id: RivalId): number {
-  const shuffled = [...EFFICIENCY_LEVELS].sort((a, b) => rand(seed, "efficiency", a) - rand(seed, "efficiency", b));
+  let shuffled = efficiencyCache.get(seed);
+  if (!shuffled) {
+    shuffled = [...EFFICIENCY_LEVELS].sort((a, b) => rand(seed, "efficiency", a) - rand(seed, "efficiency", b));
+    efficiencyCache.set(seed, shuffled);
+  }
   return shuffled[RIVAL_IDS.indexOf(id)];
 }
 
@@ -81,7 +88,7 @@ export function rivalEfficiency(seed: string, id: RivalId): number {
  * A rival's mastery gained on a day: their hours × base rate × their
  * efficiency × that day's luck (some sessions click, some don't).
  */
-function rivalMasteryFor(seed: string, id: RivalId, date: string, hours: number): number {
+export function rivalMasteryFor(seed: string, id: RivalId, date: string, hours: number): number {
   if (hours <= 0) return 0;
   // Bell-curve luck around 1 (same method as the mood in rivalHistory).
   const u = Math.max(1e-9, rand(seed, id, "learn", date));

@@ -5,7 +5,8 @@
 // How a message is chosen for a rival on a day:
 //  1. Work out the SITUATION from finished days only (up to yesterday):
 //     did you skip yesterday? did the rival have a day off? who is ahead this
-//     week, and by how much? are you on a streak?
+//     week on hours, on mastery gained, and on efficiency (mastery per hour)?
+//     did you study less but learn more (or the other way round)? streak?
 //     Several things can be true at once (you skipped yesterday AND the rival
 //     is ahead this week), so each rival randomly picks which one to talk
 //     about – they don't all say the same kind of thing.
@@ -22,12 +23,17 @@
 import type { AppData } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { streak } from "./stats";
-import { RIVAL_IDS, rand, rivalHistory, yourRaceName, type RivalId } from "./rivals";
+import { RIVAL_IDS, rand, rivalHistory, rivalMasteryFor, yourMasteryGains, yourRaceName, type RivalId } from "./rivals";
 
 export type Situation =
-  | "intro" | "youSkipped" | "rivalOff" | "youBeatMe" | "farAhead" | "slightlyAhead" | "youAhead" | "streak" | "neutral";
+  | "intro" | "youSkipped" | "rivalOff" | "youBeatMe" | "farAhead" | "slightlyAhead" | "youAhead" | "streak" | "neutral"
+  // Mastery and efficiency (the race isn't only about hours):
+  | "masteryAhead" | "youMasteryAhead" | "efficiencyAhead" | "youMoreEfficient"
+  | "lessHoursMoreMastery" | "moreHoursLessMastery" | "hoursNoMastery";
 
 // Placeholders: {gap} hours between you this week · {rh} rival's hours yesterday
+// {mgap} mastery points between you this week · {rm}/{ym} rival's/your mastery points this week
+// {reff}/{yeff} rival's/your points per hour this week · {wh} your hours this week
 // {yh} your hours yesterday · {diff} difference yesterday · {streak} your streak · {you} your name
 const BANK: Record<Situation, string[]> = {
   intro: [
@@ -95,7 +101,7 @@ const BANK: Record<Situation, string[]> = {
     "{gap} h. That's one evening without your phone.",
     "You could pass me today. Prove it.",
     "I can hear you right behind me. Speed up.",
-    "We're nearly level. One of us is about to pull away. Guess who.",
+    "We're nearly tied. One of us is about to pull away. Guess who.",
     "{gap} h. A long lunch break's worth. Spend it on Calculus."
   ],
   youAhead: [
@@ -114,6 +120,61 @@ const BANK: Record<Situation, string[]> = {
     "{streak} days straight. Fine. I'm mildly impressed.",
     "Streak at {streak}. This is exactly where most people quit.",
     "{streak} days. The habit is forming. Don't feed it excuses."
+  ],
+  masteryAhead: [
+    "{mgap} more mastery points than you this week. Hours aren't everything.",
+    "I learned {rm} points this week. You? {ym}. Interesting.",
+    "You can sit at a desk all day. I actually remember things.",
+    "Mastery doesn't care how long you looked at the page.",
+    "This week I'm {mgap} points ahead where it actually counts.",
+    "Test yourself. The numbers say you're not learning as fast as me.",
+    "More knowledge, less talk. {mgap} points ahead."
+  ],
+  youMasteryAhead: [
+    "You learned more than me this week. Fine. Enjoy it.",
+    "{mgap} more mastery points than me? Who taught you that?",
+    "Okay, you're learning faster than me right now. Don't get comfortable.",
+    "Your mastery is up {ym} points this week. Annoyingly impressive.",
+    "You're ahead on what matters this week. I'm taking notes."
+  ],
+  efficiencyAhead: [
+    "I get more out of each hour than you do. {reff} points per hour, by the way.",
+    "Your hours: busy. My hours: productive.",
+    "{reff} points per hour for me, {yeff} for you. Work smarter.",
+    "It's not how long you study. It's what sticks.",
+    "Less scrolling between problems might help your points per hour.",
+    "Every hour I study counts for more than yours. For now."
+  ],
+  youMoreEfficient: [
+    "You squeeze more out of an hour than me. Annoying.",
+    "{yeff} points per hour? Teach me your secret. Actually, don't.",
+    "You learn fast. Now imagine if you studied longer.",
+    "Your hours hit harder than mine this week. Keep it up, I dare you.",
+    "Efficient, I'll give you that. Consistent? We'll see."
+  ],
+  lessHoursMoreMastery: [
+    "You studied less and learned more. I hate how smart that is.",
+    "I put in more hours and you still learned more. Rude.",
+    "Fewer hours, more mastery. Okay, that one stung.",
+    "You're out-learning me on fewer hours. What's the trick?",
+    "I studied longer. You studied better. This week."
+  ],
+  moreHoursLessMastery: [
+    "All those hours, and I still learned more. Think about that.",
+    "You beat me on hours and lost on mastery. Quality over quantity.",
+    "More hours than me, less mastery. Try testing yourself.",
+    "You're putting the time in. Now make it count.",
+    "Long sessions are nice. Learning in them is nicer."
+  ],
+  hoursNoMastery: [
+    "{wh} h this week and no mastery gained. Studying or sitting?",
+    "Lots of hours, zero mastery this week. Test yourself and prove me wrong.",
+    "Hours logged, nothing mastered. Time to take a practice test.",
+    "Your log says busy. Your mastery says otherwise.",
+    "Studying without testing is just reading with extra steps.",
+    "Time spent isn't the same as things learned. Ask your mastery graph.",
+    "Your hours went up. Your mastery didn't move. Hmm.",
+    "Busy week, flat mastery. Change something today."
   ],
   neutral: [
     "New day, same race. Your move.",
@@ -154,20 +215,31 @@ export function situationFor(
   id: RivalId,
   date: string,
   history: ReturnType<typeof rivalHistory>,
-  yourHours: Map<string, number>
-): { situation: Situation; fill: Record<string, string> } {
+  yourHours: Map<string, number>,
+  yourMastery: Map<string, number>
+): { situations: Situation[]; fill: Record<string, string> } {
+  const seed = data.settings.rivalSeed ?? "";
   const yesterday = addDays(date, -1);
   const rh = history[id].get(yesterday) ?? 0;
   const yh = yourHours.get(yesterday) ?? 0;
+  // The last 7 finished days: hours and mastery points for both of you.
   let rivalWeek = 0;
   let youWeek = 0;
+  let rivalMastery = 0;
+  let youMastery = 0;
   for (let i = 1; i <= 7; i++) {
     const d = addDays(date, -i);
     if (d < data.settings.startDate) break;
-    rivalWeek += history[id].get(d) ?? 0;
+    const rHours = history[id].get(d) ?? 0;
+    rivalWeek += rHours;
     youWeek += yourHours.get(d) ?? 0;
+    rivalMastery += rivalMasteryFor(seed, id, d, rHours);
+    youMastery += yourMastery.get(d) ?? 0;
   }
   const gap = rivalWeek - youWeek;
+  const mgap = rivalMastery - youMastery;
+  const rivalEff = rivalWeek > 0 ? rivalMastery / rivalWeek : 0;
+  const youEff = youWeek > 0 ? youMastery / youWeek : 0;
   const plannedYesterday = data.settings.availability[weekdayIndex(yesterday)] > 0;
   const currentStreak = date === today() ? streak(data) : 0;
   const fill = {
@@ -178,10 +250,16 @@ export function situationFor(
     streak: String(currentStreak),
     // Your race name (or card name); "friend" until you set one (so lines never read "I see you, you").
     you: yourRaceName(data) ?? "friend",
-    free: String(data.settings.availability[weekdayIndex(date)])
+    free: String(data.settings.availability[weekdayIndex(date)]),
+    wh: youWeek.toFixed(1),
+    mgap: Math.abs(mgap).toFixed(1),
+    rm: rivalMastery.toFixed(1),
+    ym: youMastery.toFixed(1),
+    reff: rivalEff.toFixed(2),
+    yeff: youEff.toFixed(2)
   };
 
-  if (daysBetween(data.settings.startDate, date) < 2) return { situation: "intro", fill };
+  if (daysBetween(data.settings.startDate, date) < 2) return { situations: ["intro", "neutral"], fill };
 
   // Everything that is true today, with how likely the rival is to talk about it.
   const options: { situation: Situation; weight: number }[] = [];
@@ -193,14 +271,33 @@ export function situationFor(
   options.push({ situation: weekly, weight: 2 });
   if (weekly !== "neutral") options.push({ situation: "neutral", weight: 1 });
 
-  // Weighted random pick, driven by the secret seed.
-  const total = options.reduce((s, o) => s + o.weight, 0);
-  let roll = rand(data.settings.rivalSeed ?? "", id, "situation", date) * total;
+  // Mastery and efficiency – only once there's something to compare.
+  if (youWeek >= 3 && youMastery <= 0) options.push({ situation: "hoursNoMastery", weight: 1.5 });
+  if (gap > 0.3 && mgap < -0.3) options.push({ situation: "lessHoursMoreMastery", weight: 3 });
+  else if (gap < -0.3 && mgap > 0.3) options.push({ situation: "moreHoursLessMastery", weight: 3 });
+  if (mgap > 0.5) options.push({ situation: "masteryAhead", weight: 2 });
+  else if (mgap < -0.5) options.push({ situation: "youMasteryAhead", weight: 2 });
+  if (rivalWeek > 1 && youWeek > 1) {
+    if (rivalEff > youEff + 0.05) options.push({ situation: "efficiencyAhead", weight: 1.5 });
+    else if (youEff > rivalEff + 0.05) options.push({ situation: "youMoreEfficient", weight: 1.5 });
+  }
+
+  // Weighted random pick (driven by the secret seed) goes first; the other
+  // situations that also apply follow, as backups if the first has no fresh lines.
+  const total = options.reduce((sum, o) => sum + o.weight, 0);
+  let roll = rand(seed, id, "situation", date) * total;
+  let chosen = options[options.length - 1];
   for (const o of options) {
     roll -= o.weight;
-    if (roll < 0) return { situation: o.situation, fill };
+    if (roll < 0) {
+      chosen = o;
+      break;
+    }
   }
-  return { situation: options[options.length - 1].situation, fill };
+  const backups = options.filter((o) => o !== chosen).sort((a, b) => b.weight - a.weight).map((o) => o.situation);
+  const situations = [chosen.situation, ...backups];
+  if (!situations.includes("neutral")) situations.push("neutral");
+  return { situations: [...new Set(situations)], fill };
 }
 
 /** The same rival never repeats a line within this many days. */
@@ -220,6 +317,7 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
   // Your hours per day, worked out once (much faster than re-adding sessions every time).
   const yourHours = new Map<string, number>();
   for (const s of data.sessions) yourHours.set(s.date, (yourHours.get(s.date) ?? 0) + s.minutes / 60);
+  const yourMastery = yourMasteryGains(data); // also worked out once
   const firstDay = data.settings.startDate;
   // Lines already used. `day` is a simple day number (0 = start date), which is
   // much faster to compare than calendar dates.
@@ -232,8 +330,7 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
     const usedToday = new Set<string>();
     const talks: Talk[] = [];
     for (const id of RIVAL_IDS) {
-      const { situation, fill } = situationFor(data, id, d, history, yourHours);
-      const options = candidates(situation);
+      const { situations, fill } = situationFor(data, id, d, history, yourHours, yourMastery);
       const blocked = new Set(
         recent
           .filter((r) => {
@@ -242,9 +339,19 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
           })
           .map((r) => r.text)
       );
-      let pool = options.filter((t) => !blocked.has(t) && !usedToday.has(t));
-      if (pool.length === 0) pool = options.filter((t) => !usedToday.has(t)); // bank exhausted: allow older repeats
-      if (pool.length === 0) pool = options;
+      // The first situation that still has a fresh line wins.
+      let situation = situations[0];
+      let pool: string[] = [];
+      for (const sit of situations) {
+        pool = candidates(sit).filter((t) => !blocked.has(t) && !usedToday.has(t));
+        if (pool.length > 0) {
+          situation = sit;
+          break;
+        }
+      }
+      // Everything used recently (very rare): allow an older repeat, never a same-day one.
+      if (pool.length === 0) pool = candidates(situation).filter((t) => !usedToday.has(t));
+      if (pool.length === 0) pool = candidates(situation);
       const template = pool[Math.floor(rand(seed, id, "talk", d) * pool.length)];
       usedToday.add(template);
       talks.push({ id, situation, text: template.replace(/\{(\w+)\}/g, (_, k: string) => fill[k] ?? "") });
@@ -254,6 +361,11 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
     if (d === date) todays = talks;
   }
   return todays;
+}
+
+/** Every line in the bank (for tests that check the wording). */
+export function allLines(): string[] {
+  return Object.values(BANK).flat();
 }
 
 // Exported for tests: how many lines exist per situation.

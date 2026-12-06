@@ -7,7 +7,7 @@ import {
   yourMasteryGains, type RivalId
 } from "../rivals";
 import { tidyData } from "../topics";
-import { dailyTalk } from "../trashTalk";
+import { allLines, dailyTalk } from "../trashTalk";
 
 const START = "2025-01-01";
 const END = "2026-12-31"; // two years of rival history
@@ -232,5 +232,29 @@ describe("mastery and efficiency race", () => {
       expect(Math.abs(eff - BASE_MASTERY_PER_HOUR * rivalEfficiency("eff", id))).toBeLessThan(0.05);
     }
     vi.useRealTimers();
+  });
+});
+
+describe("trash talk about mastery and efficiency", () => {
+  it("never uses level words anywhere in the bank", () => {
+    for (const line of allLines()) expect(line).not.toMatch(/%|perfect|above|below|level/i);
+  });
+
+  it("talks about mastery when you learn a lot on few hours", () => {
+    const data = dataWithSeed("smart");
+    data.settings.startDate = "2026-11-01";
+    const calc = data.subjects[0];
+    const topic = data.topics.find((t) => t.subjectId === calc.id)!;
+    // Short daily sessions, but a big test-based mastery jump each week.
+    for (let i = 0; i < 36; i++) {
+      const date = addDays("2026-11-01", i);
+      data.sessions.push({ id: `s${i}`, subjectId: calc.id, topicId: topic.id, date, minutes: 30 });
+    }
+    for (let w = 0; w < 5; w++) topic.masteryLog.push({ date: addDays("2026-11-03", w * 7), value: 1 + w, source: "test" });
+    const topics = new Set<string>();
+    for (let i = 10; i < 36; i++) for (const t of dailyTalk(data, addDays("2026-11-01", i))) topics.add(t.situation);
+    const masteryTalk = ["masteryAhead", "youMasteryAhead", "efficiencyAhead", "youMoreEfficient", "lessHoursMoreMastery", "moreHoursLessMastery"];
+    expect(masteryTalk.some((s) => topics.has(s as never))).toBe(true);
+    expect(topics.has("lessHoursMoreMastery") || topics.has("youMoreEfficient")).toBe(true);
   });
 });
