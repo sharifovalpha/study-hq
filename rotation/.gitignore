@@ -5,3 +5,4 @@ output/*.mp4
 public/narration.mp3
 public/cues.json
 audio/*.mp3
+output/render.log
