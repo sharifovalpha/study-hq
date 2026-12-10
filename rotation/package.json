@@ -1,0 +1,22 @@
+{
+  "name": "rotation-ru",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Long-form Russian explainer: rotation (mechanics course), animated in code and synced to the narration.",
+  "scripts": {
+    "eq": "node scripts/equations.mjs",
+    "cues": "node scripts/cues.mjs",
+    "dev": "vite --open",
+    "stills": "node scripts/render.mjs --stills",
+    "render": "node scripts/render.mjs",
+    "encode": "node scripts/encode.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/pt-serif": "5.3.0",
+    "mathjax-full": "3.2.2",
+    "playwright": "1.63.0",
+    "vite": "8.4.0"
+  }
+}

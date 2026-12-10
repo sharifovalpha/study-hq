@@ -1,0 +1,7 @@
+node_modules
+output/frames
+output/stills
+output/*.mp4
+public/narration.mp3
+public/cues.json
+audio/*.mp3
