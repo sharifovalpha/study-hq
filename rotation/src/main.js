@@ -22,7 +22,7 @@ const SEC = await init();
 const [from, to] = SEC.range;
 
 if (new URLSearchParams(location.search).has('render')) {
-  window.__video = { from, to, fps: VIDEO.fps, frames: Math.ceil((to - from) * VIDEO.fps) };
+  window.__video = { from, to, fps: VIDEO.fps, frames: Math.ceil((to - from) * VIDEO.fps), sounds: SEC.sounds };
   window.__renderTime = (t) => { drawFrame(ctx, t); return canvas.toDataURL('image/png'); };
   window.__renderFrame = (i) => window.__renderTime(from + i / VIDEO.fps);
   window.__ready = true;

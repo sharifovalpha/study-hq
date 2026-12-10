@@ -9,6 +9,7 @@ import { liteAdaptor } from 'mathjax-full/js/adaptors/liteAdaptor.js';
 import { RegisterHTMLHandler } from 'mathjax-full/js/handlers/html.js';
 import { AllPackages } from 'mathjax-full/js/input/tex/AllPackages.js';
 import { COLORS } from '../src/config.js';
+import { EQS, LIN } from '../src/eqList.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const adaptor = liteAdaptor(); RegisterHTMLHandler(adaptor);
@@ -23,6 +24,7 @@ const PAIRS = [
 const LIST = [];
 PAIRS.forEach(([l, r], i) => { LIST.push([`lin${i}`, l, COLORS.lin], [`rot${i}`, r, COLORS.eq]); });
 LIST.push(['arc', 's = r\\theta', COLORS.eq]);
+for (const [id, tex] of Object.entries(EQS)) LIST.push([id, tex, LIN.includes(id) ? COLORS.lin : COLORS.eq]);
 
 const dir = path.join(root, 'public', 'eq'); fs.mkdirSync(dir, { recursive: true });
 const manifest = {};

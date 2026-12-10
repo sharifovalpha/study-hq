@@ -16,11 +16,12 @@ const same = (x, y) => x === y || (x.length >= 4 && y.length >= 4 && x.slice(0, 
 const out = {}; let from = 0, missing = 0;
 for (const [section, list] of Object.entries(CUES)) {
   for (const [name, phrase, opt = {}] of list) {
+    if (!phrase) { out[`${section}.${name}`] = opt.at; continue; } // fixed time, no search
     const p = phrase.split(/\s+/).map(norm).filter(Boolean);
     let hit = -1;
     for (let i = from; i <= W.length - p.length && hit < 0; i++) if (p.every((q, k) => same(W[i + k].w, q))) hit = i;
     if (hit < 0) { console.warn(`  ! ${section}/${name}: "${phrase}" not found`); missing++; continue; }
-    const k = hit + (opt.word ?? 0), at = opt.end ? W[hit + p.length - 1].b : W[k].a;
+    const k = hit + (opt.word ?? 0), at = opt.at ?? (opt.end ? W[hit + p.length - 1].b : W[k].a);
     out[`${section}.${name}`] = +at.toFixed(2);
     from = hit + 1;
   }

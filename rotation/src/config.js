@@ -18,5 +18,6 @@ export const SECTIONS = [
   { id: '07', title: 'Чек-лист' },
 ];
 
-// Test build: only section 00. The narration excerpt [from, to] (seconds) comes from data/cues.json.
-export const BUILD = { section: '00' };
+// Which section to build: '00'…'07' or 'all' (the whole video). Stills can override it
+// with --sec NN (render.mjs passes ?sec=NN to the page).
+export const BUILD = { section: 'all' };

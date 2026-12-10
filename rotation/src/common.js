@@ -40,7 +40,7 @@ export function drawHeader(ctx, secId, p) {
   ctx.font = `700 24px ${MONO}`; ctx.letterSpacing = '6px'; ctx.textBaseline = 'middle';
   ctx.fillStyle = rgba(C.cyan, 0.9); ctx.textAlign = 'left'; ctx.fillText('ВРАЩЕНИЕ', 80, 64);
   const sec = SECTIONS.find((s) => s.id === secId);
-  ctx.fillStyle = rgba(C.white, 0.75); ctx.fillText(`${sec.id} · ${sec.title.toUpperCase()}`, 300, 64);
+  ctx.fillStyle = rgba(C.white, 0.75); ctx.fillText(`${sec.id} · ${sec.title.toUpperCase().replace(/Ω/g, 'ω').replace(/Α/g, 'α')}`, 300, 64);
   const n = SECTIONS.length, sw = 52, gap = 10, x0 = W - 80 - n * sw - (n - 1) * gap;
   SECTIONS.forEach((s, i) => {
     const x = x0 + i * (sw + gap), cur = s.id === secId, done = s.id < secId;
@@ -111,6 +111,7 @@ export function eq(ctx, id, x, y, ex, { alpha = 1, align = 'center', glow = 16 }
   return w;
 }
 export const eqWidth = (id, ex) => (eqMeta[id] ? eqMeta[id].w * ex : 0);
+export const eqHeight = (id, ex) => (eqMeta[id] ? eqMeta[id].h * ex : 0);
 
 /** fade-in/out envelope for a phase [a, b] with fade d */
 export const env = (t, a, b, d = 0.4) => clamp(Math.min((t - a) / d, (b - t) / d));
