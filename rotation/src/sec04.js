@@ -69,18 +69,18 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
         arrow(ctx, bx, by, bx - Math.sin(a) * v, by + Math.cos(a) * v, { color: C.gold, alpha: al * pop(t, c('f2')), lw: 6 });
         text(ctx, f2 > 0.5 ? '2r' : 'r', x + (r / 2) * Math.cos(a), y + (r / 2) * Math.sin(a) + 44, { size: 44, italic: true, alpha: al });
       },
-      lines: [{ at: c('f1'), text: '1-я r: сила дальше от оси', color: C.eq }, { at: c('f1') + 2, text: '→ больший момент силы', silent: true },
-        { at: c('f2'), text: '2-я r: масса дальше от оси', color: C.gold }, { at: c('f2') + 2, text: '→ движется быстрее при той же ω', silent: true },
+      lines: [{ at: c('f1'), text: '1-й множитель r: сила дальше от оси', color: C.eq }, { at: c('f1') + 2, text: '→ больший момент силы', silent: true },
+        { at: c('f2'), text: '2-й множитель r: масса дальше от оси', color: C.gold }, { at: c('f2') + 2, text: '→ движется быстрее при той же ω', silent: true },
         { at: c('i7'), eq: 'i7', ex: 30, box: true }] },
-    { a: c('board'), title: 'Тот же момент силы — 3 секунды',
+    { a: c('board'), title: 'Тот же момент силы — 3 секунды', board: true,
       visual(ctx, t, u, al) {
         // run 1: masses close (r = 0,3); run 2: masses out (r = 0,9) → I × 9, α / 9
-        const tA = c('push') + 0.5, tO = c('out'), tB = c('slower') - 1.2, out = easeInOut(ramp(t, tO, tB - 0.3));
+        const tA = c('push') + 0.5, tO = c('out'), tB = c('slower') - 1.2, out = easeInOut(ramp(t, tO + 0.5, tB - 0.3));
         const a1 = 1.2, a2 = a1 / 9, spin = (tt, t0, al) => { const s = clamp(tt - t0, 0, 3); return [-0.5 * al * s * s - al * 3 * Math.max(0, tt - t0 - 3), al * s * (tt >= t0 ? 1 : 0)]; };
         let ang, wShow;
         if (t < tO) [ang, wShow] = spin(t, tA, a1);
-        else if (t < tB) { const [a0, w0] = spin(tO, tA, a1), k = 1 - Math.exp(-(t - tO) / 0.35); ang = a0 - w0 * 0.35 * k; wShow = w0 * (1 - k); }
-        else { const [a0] = spin(tO, tA, a1), [a3, w3] = spin(t, tB, a2); ang = a0 - spin(tO, tA, a1)[1] * 0.35 + a3; wShow = w3; }
+        else if (t < tB) { const [a0, w0] = spin(tO, tA, a1), k = Math.min(1, (t - tO) / 0.3), k2 = k * (2 - k); ang = a0 - w0 * 0.15 * k2; wShow = w0 * (1 - k); } // brake to a full stop, then a fresh run
+        else { const [a0] = spin(tO, tA, a1), [a3, w3] = spin(t, tB, a2); ang = a0 - spin(tO, tA, a1)[1] * 0.15 + a3; wShow = w3; }
         const r = lerp(90, 270, out);
         rod(ctx, 500, 600, 300, r, ang, al, { ms: 26 });
         panel(ctx, 1080, 300, 700, 260, al);
@@ -88,19 +88,19 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
         text(ctx, `${lerp(0.3, 0.9, out).toFixed(1).replace('.', ',')} м`, 1730, 370, { size: 40, font: MONO, weight: 700, color: C.gold, align: 'right', alpha: al });
         text(ctx, 'ω', 1130, 460, { size: 44, italic: true, color: C.cyan, align: 'left', alpha: al });
         text(ctx, `${wShow.toFixed(2).replace('.', ',')} рад/с`, 1730, 460, { size: 40, font: MONO, weight: 700, color: C.cyan, align: 'right', alpha: al });
-        if (t >= tA && t < tA + 3) text(ctx, '⟳ τ', 500, 850, { size: 44, color: C.eq, alpha: al });
-        if (t >= tB && t < tB + 3) text(ctx, '⟳ τ', 500, 850, { size: 44, color: C.eq, alpha: al });
+        if (t >= tA && t < tA + 3) text(ctx, '⟳ τ', 500, 860, { size: 72, color: C.eq, alpha: al, glow: 16 });
+        if (t >= tB && t < tB + 3) text(ctx, '⟳ τ', 500, 860, { size: 72, color: C.eq, alpha: al, glow: 16 });
       },
       lines: [{ at: c('out'), text: 'массы — наружу', x: 1430, y: 660, color: C.gold },
         { at: c('slower'), text: 'масса та же — I в 9 раз больше', x: 1430, y: 750, weight: 700 },
         { at: c('slower') + 1, text: '→ раскручивается медленнее', x: 1430, y: 820, weight: 700, color: C.pink, silent: true }] },
     { a: c('std'), title: 'Стандартные результаты', layout: 'full',
       visual(ctx, t, u, al) {
-        const names = [['hoop', 'кольцо', 's1'], ['disc', 'диск, цилиндр', 's2'], ['sphere', 'шар', 's3'], ['rodc', 'стержень (середина)', 's4'], ['rode', 'стержень (конец)', 's5']];
+        const names = [['hoop', 'кольцо', 's1'], ['disc', 'диск / сплошной цилиндр', 's2'], ['sphere', 'сплошной шар', 's3'], ['rodc', 'стержень (середина)', 's4'], ['rode', 'стержень (конец)', 's5']];
         names.forEach(([k, lab, cueK], i) => {
           const x = 220 + i * 370, p = pop(t, c(cueK), 0.5); if (p <= 0) return;
           shape(ctx, k, x, 480, al * p, -0.9 * (t - c(cueK)));
-          text(ctx, lab, x, 650, { size: 32, weight: 700, alpha: al * p });
+          text(ctx, lab, x, 650, { size: 28, weight: 700, alpha: al * p });
         });
       },
       lines: ['sI1', 'sI2', 'sI3', 'sI4', 'sI5'].map((id, i) => ({ at: c(`s${i + 1}`) + 0.3, eq: id, ex: 24, x: 220 + i * 370, y: 760 })) },
@@ -120,18 +120,19 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
       visual(ctx, t, u, al) {
         // top view: body = cylinder, arms = rods about their ends
         const out = easeInOut(ramp(t, c('sk2a'), c('sk2a') + 1.5)), w = lerp(4, 0.62, out), a = -w * 0.25 * u;
-        const x = 480, y = 600, R = 90, L = lerp(40, 290, out);
+        const x = 480, y = 540, R = 80, L = lerp(36, 250, out);
         disc(ctx, x, y, R, rgba(C.cyan, 0.25), al, C.cyan, 20);
         for (const k of [0, Math.PI]) {
           const c0 = Math.cos(a + k), s0 = Math.sin(a + k);
           line(ctx, x + R * c0, y + R * s0, x + (R + L) * c0, y + (R + L) * s0, C.gold, al, 16, 14);
         }
-        text(ctx, out > 0.5 ? 'руки разведены' : 'руки прижаты', x, y + 330, { size: 40, weight: 700, alpha: al });
+        text(ctx, out > 0.5 ? 'руки разведены' : 'руки прижаты', x, y + 410, { size: 40, weight: 700, alpha: al });
       },
-      lines: [{ at: c('sk1') + 1, eq: 'sk1', ex: 28, unit: 'кг·м²', label: 'прижаты:' },
+      lines: [{ at: c('sk1') - 1.5, text: 'модель: тело — цилиндр, руки — стержни', color: C.grey, italic: true, size: 30, x: 480, y: 1000, silent: true },
+        { at: c('sk1') + 1, eq: 'sk1', ex: 28, unit: 'кг·м²', label: 'прижаты:' },
         { at: c('sk2'), eq: 'sk2', ex: 28, unit: 'кг·м²', label: 'разведены:' },
         { at: c('sk3'), eq: 'sk3', ex: 28 },
-        { at: c('sk3') + 1.5, text: 'наружу — всего 15 кг массы', color: C.grey, italic: true },
+        { at: c('sk3') + 1.5, text: 'масса та же — изменилось лишь её расположение', color: C.grey, italic: true, size: 32 },
         { at: c('sk3') + 3.5, text: 'I вырос больше чем в 6 раз', color: C.gold, weight: 700, size: 44 }] },
   ],
 }));

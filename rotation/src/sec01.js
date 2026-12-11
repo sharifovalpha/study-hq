@@ -58,7 +58,7 @@ export const make01 = (cue) => makeSection('01', cue, (c) => ({
           { at: c(`k${n}`), eq: `l${n}`, ex: 26, x: 560, y: 430 + i * 130, silent: true },
           { at: c(`k${n}`) + 0.4, eq: `k${n}`, ex: 26, x: 1360, y: 430 + i * 130 }]),
       ] },
-    { a: c('board'), title: 'Раскрутка из покоя',
+    { a: c('board'), title: 'Раскрутка из покоя', board: true,
       visual(ctx, t, u, al) {
         const alpha = 0.9, ts = Math.max(0, u - 1), ang = -0.5 * alpha * ts * ts, w = alpha * ts;
         const r = 210 * lerp(1, 1.45, easeInOut(ramp(t, c('radius'), c('radius') + 1.2)));

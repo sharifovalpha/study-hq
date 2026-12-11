@@ -53,7 +53,7 @@ export function makeSection00(cue) {
   function tools(ctx, t) {
     const a = env(t, ...P.tools, 0.5); if (a <= 0) return;
     text(ctx, 'Следите за доской', W / 2, 210, { size: 64, weight: 700, alpha: a * pop(t, c('board')) });
-    const cards = [['play', 'Доска', 'с ней можно поиграть'], ['derive', 'Вывод формул', 'откуда берётся каждая'], ['exam', 'Экзаменационные задачи', 'с ответами']];
+    const cards = [['play', 'Доска', 'наглядные демонстрации'], ['derive', 'Вывод формул', 'откуда берётся каждая'], ['exam', 'Экзаменационные задачи', 'с ответами']];
     cards.forEach(([k, name, sub], i) => {
       const p = easeOut(ramp(t, c(k) - 0.1, c(k) + 0.4)); if (p <= 0) return;
       const x = 180 + i * 540, y = 330 + 50 * (1 - p), w = 480, h = 520;

@@ -75,15 +75,16 @@ export const make02 = (cue) => makeSection('02', cue, (c) => ({
         });
       },
       lines: [{ at: c('newton') + 2, eq: 'Fc', ex: 30, x: W / 2, y: 285 },
-        { at: c('notextra'), text: 'не дополнительная сила — эту роль играют реальные силы', x: W / 2, y: 880, color: C.gold, weight: 700, size: 42 }] },
-    { a: c('board'), title: 'Скорость и ускорение',
+        { at: c('notextra'), text: 'не дополнительная сила — эту роль играют реальные силы', x: W / 2, y: 880, color: C.gold, weight: 700, size: 42 },
+        { at: c('notextra') + 4, text: 'и работы она не совершает: сила ⊥ скорости', x: W / 2, y: 950, color: C.grey, italic: true, size: 36, silent: true }] },
+    { a: c('board'), title: 'Скорость и ускорение', board: true,
       visual(ctx, t, u, al) {
         // ω ramps 1 → 2 at "увеличьте омега": the pink arrow grows ×4
         const w = lerp(1, 2, easeInOut(ramp(t, c('incw') + 0.5, c('incw') + 2.5)));
         const ph = u + (w - 1) * Math.max(0, t - c('incw') - 1.5);
         orbit(ctx, WX, WY, 220, -ph, al, { vLen: 90 * w, aLen: 45 * w * w, aAl: pop(t, c('pink')) });
         panel(ctx, 1080, 300, 700, 300, al);
-        [['ω', `${w.toFixed(2)} рад/с`, C.cyan], ['v = ωr', `${(w * 1).toFixed(2)} м/с`, C.gold], ['a = ω²r', `${(w * w).toFixed(2)} м/с²`, C.pink]].forEach(([k, v, col], i) => {
+        [['ω', `${w.toFixed(2).replace('.', ',')} рад/с`, C.cyan], ['v = ωr', `${w.toFixed(2).replace('.', ',')} м/с`, C.gold], ['a = ω²r', `${(w * w).toFixed(2).replace('.', ',')} м/с²`, C.pink]].forEach(([k, v, col], i) => {
           text(ctx, k, 1130, 370 + i * 80, { size: 42, italic: true, color: col, align: 'left', alpha: al });
           text(ctx, v, 1730, 370 + i * 80, { size: 38, font: MONO, weight: 700, color: col, align: 'right', alpha: al });
         });
@@ -92,7 +93,7 @@ export const make02 = (cue) => makeSection('02', cue, (c) => ({
       lines: [{ at: c('board') + 0.5, text: 'жёлтая — скорость, по касательной', x: 1430, y: 740, color: C.gold, size: 34 },
         { at: c('pink'), text: 'розовая — ускорение, к центру', x: 1430, y: 800, color: C.pink, size: 34 },
         { at: c('incw') + 3, text: 'ω × 2  →  a × 4', x: 1430, y: 890, weight: 700, size: 52, glow: 14 }] },
-    { a: c('bob'), title: 'Боб на карусели', dy: 118,
+    { a: c('bob'), title: 'Боб на карусели', board: true, dy: 118,
       visual(ctx, t, u, al) {
         // carousel seen from above; ω ramps to 1,8 rad/s, then the bob starts to slide
         const w = lerp(0.6, 1.8, easeInOut(ramp(t, c('setw'), c('setw') + 3)));
@@ -109,13 +110,14 @@ export const make02 = (cue) => makeSection('02', cue, (c) => ({
         if (slip > 0) text(ctx, 'на грани проскальзывания!', WX, WY + 410, { size: 36, weight: 700, color: C.pink, alpha: al * clamp(slip * 2) });
       },
       lines: [{ at: c('friction') + 2, eq: 'bob1', ex: 28 }, { at: c('cancel'), eq: 'bob2', ex: 28 },
-        { at: c('cancel') + 2, eq: 'bob3', ex: 21 },
+        { at: c('cancel') + 2, eq: 'bob3', ex: 20, unit: 'рад/с' },
         { at: c('child'), text: 'масса сокращается — ребёнок', color: C.gold, weight: 700 },
         { at: c('child') + 0.6, text: 'соскользнёт при той же ω', color: C.gold, weight: 700, silent: true }] },
     { a: c('gears'), title: 'Шестерёнки', dy: 125,
       visual(ctx, t, u, al) {
-        const n1 = 12, n2 = 24, r1 = 120, r2 = 240, x2 = 430, y = 590, x1 = x2 + r1 + r2;
-        const a2 = 0.35 * u, a1 = -a2 * (n2 / n1) + Math.PI / n1;
+        const n1 = 12, n2 = 24, r1 = 120, r2 = 240, x2 = 430, y = 590, x1 = x2 + r1 + r2 + 2;
+        // mesh: a tooth of the big gear (centre at a2 + ¼ step) sits in a gap of the small one (centre at a1 + ¾ step)
+        const s1 = (2 * Math.PI) / n1, s2 = (2 * Math.PI) / n2, a2 = 0.35 * u, a1 = Math.PI - 0.75 * s1 - (n2 / n1) * (a2 + 0.25 * s2);
         gear(ctx, x2, y, r2, n2, a2, C.cyan, al);
         gear(ctx, x1, y, r1, n1, a1, C.gold, al);
         text(ctx, `N₂ = ${n2}`, x2, y + r2 + 70, { size: 38, italic: true, color: C.cyan, alpha: al });
@@ -130,13 +132,14 @@ function gear(ctx, x, y, R, n, ang, color, al) {
   ctx.save(); ctx.globalAlpha = clamp(al); ctx.translate(x, y); ctx.rotate(ang);
   ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.shadowColor = color; ctx.shadowBlur = 16; ctx.fillStyle = rgba(color, 0.08);
   ctx.beginPath();
-  const h = 18, step = (2 * Math.PI) / n;
+  const h = 15, step = (2 * Math.PI) / n; // tooth from 0.05 to 0.45 of a step (tip 0.15–0.35): centre at ¼ step
   for (let i = 0; i < n; i++) {
     const a = i * step;
-    ctx.lineTo((R - h) * Math.cos(a), (R - h) * Math.sin(a));
-    ctx.lineTo((R + h) * Math.cos(a + step * 0.2), (R + h) * Math.sin(a + step * 0.2));
-    ctx.lineTo((R + h) * Math.cos(a + step * 0.5), (R + h) * Math.sin(a + step * 0.5));
-    ctx.lineTo((R - h) * Math.cos(a + step * 0.7), (R - h) * Math.sin(a + step * 0.7));
+    ctx.lineTo((R - h) * Math.cos(a + step * 0.05), (R - h) * Math.sin(a + step * 0.05));
+    ctx.lineTo((R + h) * Math.cos(a + step * 0.15), (R + h) * Math.sin(a + step * 0.15));
+    ctx.lineTo((R + h) * Math.cos(a + step * 0.35), (R + h) * Math.sin(a + step * 0.35));
+    ctx.lineTo((R - h) * Math.cos(a + step * 0.45), (R - h) * Math.sin(a + step * 0.45));
+    ctx.lineTo((R - h) * Math.cos(a + step), (R - h) * Math.sin(a + step));
   }
   ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, R * 0.18, 0, 7); ctx.stroke();

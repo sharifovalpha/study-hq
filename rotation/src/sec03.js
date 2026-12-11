@@ -30,7 +30,8 @@ function torqueFig(ctx, t, al, { th, showPerp = 0, showArm = 0, ox = 300, oy = 6
     const s = -(Fx * (ox - ex) + Fy * (oy - ey)), px = ex - Fx * s, py = ey - Fy * s; // foot of the perpendicular
     const pr = (ox - ex) * Fx + (oy - ey) * Fy, fx = ex + Fx * pr, fy = ey + Fy * pr;
     dashed(ctx, ox, oy, fx, fy, C.cyan, al * showArm, 5, [10, 8]);
-    text(ctx, 'd', (ox + fx) / 2 - 30, (oy + fy) / 2 - 10, { size: 46, italic: true, color: C.cyan, alpha: al * showArm });
+    const nl = Math.hypot(fx - ox, fy - oy) || 1, sx = (fy - oy) / nl, sy = -(fx - ox) / nl, sg = sy > 0 ? -1 : 1; // label on the upper side of d
+    text(ctx, 'd', (ox + fx) / 2 + sg * sx * 48, (oy + fy) / 2 + sg * sy * 48, { size: 46, italic: true, color: C.cyan, alpha: al * showArm });
   }
   arrow(ctx, ex, ey, ex + Fx * FL, ey + Fy * FL, { color: C.eq, alpha: al, lw: 7 });
   text(ctx, 'F', ex + Fx * (FL + 40), ey + Fy * (FL + 40), { size: 48, italic: true, color: C.eq, alpha: al });
@@ -70,7 +71,7 @@ export const make03 = (cue) => makeSection('03', cue, (c) => ({
         { at: c('perp'), eq: 'tau_perp', ex: 28, label: 'или' },
         { at: c('arm') + 2, eq: 'tau_arm', ex: 28, label: 'или' },
         { at: c('arm') + 5, eq: 'arm', ex: 28, label: 'плечо' }] },
-    { a: c('board'), title: 'Меняем угол',
+    { a: c('board'), title: 'Меняем угол', board: true,
       visual(ctx, t, u, al) {
         // θ: 60° → 90° at "при 90", then down towards 0
         const deg = t < c('ninety') - 0.5 ? 60 : t < c('zero') ? lerp(60, 90, easeInOut(ramp(t, c('ninety') - 0.5, c('ninety') + 1))) : lerp(90, 3, easeInOut(ramp(t, c('zero'), c('zero') + 3)));
@@ -79,7 +80,8 @@ export const make03 = (cue) => makeSection('03', cue, (c) => ({
         panel(ctx, 1080, 300, 700, 260, al);
         text(ctx, 'θ', 1130, 370, { size: 44, italic: true, color: C.gold, align: 'left', alpha: al });
         text(ctx, `${deg.toFixed(0)}°`, 1730, 370, { size: 42, font: MONO, weight: 700, color: C.gold, align: 'right', alpha: al });
-        text(ctx, 'τ / τmax', 1130, 460, { size: 40, italic: true, color: C.eq, align: 'left', alpha: al });
+        const tw = text(ctx, 'τ / τ', 1130, 460, { size: 40, italic: true, color: C.eq, align: 'left', alpha: al });
+        text(ctx, 'max', 1130 + tw + 2, 474, { size: 24, italic: true, color: C.eq, align: 'left', alpha: al });
         const s = Math.sin(th);
         ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = rgba(C.eq, 0.2); ctx.fillRect(1330, 445, 400, 30); ctx.fillStyle = C.eq; ctx.shadowColor = C.eq; ctx.shadowBlur = 14; ctx.fillRect(1330, 445, 400 * s, 30); ctx.restore();
       },
@@ -105,7 +107,8 @@ export const make03 = (cue) => makeSection('03', cue, (c) => ({
         }
         const ex = ox + L * Math.cos(-dphi), ey = oy + L * Math.sin(-dphi);
         arrow(ctx, ex, ey, ex - 170 * Math.sin(dphi), ey - 170 * Math.cos(dphi), { color: C.gold, alpha: al * pop(t, c('turn') + 2), lw: 7 });
-        text(ctx, 'F⊥', ex + 40, ey - 150, { size: 40, italic: true, color: C.gold, alpha: al * pop(t, c('turn') + 2) });
+        text(ctx, 'F', ex + 40, ey - 150, { size: 40, italic: true, color: C.gold, alpha: al * pop(t, c('turn') + 2) });
+        text(ctx, '⊥', ex + 66, ey - 136, { size: 26, color: C.gold, alpha: al * pop(t, c('turn') + 2) });
       },
       lines: [{ at: c('turn') + 2.5, eq: 'tw1', ex: 28 }, { at: c('wres'), eq: 'tw2', ex: 28 }, { at: c('power'), eq: 'tP', ex: 32 },
         { at: c('power') + 4, text: 'сравните:  W = Fs,   P = Fv', color: C.lin, italic: true }] },
@@ -124,7 +127,8 @@ export const make03 = (cue) => makeSection('03', cue, (c) => ({
           text(ctx, d, x / 2, 40, { size: 30, italic: true, color: C.grey, alpha: al });
         });
         ctx.restore();
-        text(ctx, '2 · 1,5 = 3 · 1,0', px, 880, { size: 44, font: MONO, weight: 700, color: C.gold, alpha: al * pop(t, c('rule') + 1) });
+        text(ctx, '2g · 1,5 = 3g · 1,0', px, 880, { size: 44, font: MONO, weight: 700, color: C.gold, alpha: al * pop(t, c('rule') + 1) });
+        text(ctx, '(mg · d с обеих сторон, g сокращается)', px, 940, { size: 30, italic: true, color: C.grey, alpha: al * pop(t, c('rule') + 2) });
       },
       lines: [{ at: c('lever') + 1.5, text: 'по часовой = против часовой' }, { at: c('rule'), eq: 'mom', ex: 32 }] },
     { a: c('couple'), title: 'Пара сил',
@@ -157,6 +161,7 @@ export const make03 = (cue) => makeSection('03', cue, (c) => ({
         text(ctx, 'шаг L', sx + 120, y0 - 200, { size: 34, italic: true, color: C.cyan, alpha: al, align: 'left' });
       },
       lines: [{ at: c('screw') + 2, text: 'рука: путь 2πr', color: C.gold }, { at: c('screw') + 4.5, text: 'винт: шаг резьбы L', color: C.cyan, silent: true },
-        { at: c('gain'), eq: 'screw', ex: 30 }, { at: c('jack'), text: 'небольшой рукой — поднять машину', weight: 700 }] },
+        { at: c('gain'), eq: 'screw', ex: 30 }, { at: c('gain') + 1.5, text: 'F₁ — сила руки, F₂ — подъёмная сила', size: 32, color: C.grey, italic: true, silent: true },
+        { at: c('jack'), text: 'небольшим усилием руки — поднять машину', weight: 700, size: 36 }] },
   ],
 }));

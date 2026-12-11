@@ -52,6 +52,11 @@ export function makeSection(id, cue, specFn) {
       const u = t - s.a;
       if (s.title) text(ctx, s.title, W / 2, 168, { size: 54, weight: 700, alpha: al * pop(t, s.a + 0.1), glow: 8 });
       const layout = s.layout || 'split';
+      if (s.board) { // demo scenes: a small tag, since the narration talks about an interactive board
+        const bw = measure(ctx, 'ДОСКА · демонстрация', 26, 700) + 44, bx = W - 80 - bw;
+        roundRect(ctx, bx, 104, bw, 46, 23, { fill: rgba(C.cyan, 0.1), stroke: C.cyanDim, lw: 2, alpha: al * pop(t, s.a + 0.3) });
+        text(ctx, 'ДОСКА · демонстрация', bx + bw / 2, 128, { size: 26, weight: 700, color: C.cyan, alpha: al * pop(t, s.a + 0.3) });
+      }
       if (s.visual) s.visual(ctx, t, u, al, s);
       const lines = (s.lines || []).filter((L) => t >= L.at);
       lines.forEach((L, k) => {

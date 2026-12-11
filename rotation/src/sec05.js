@@ -74,23 +74,26 @@ export const make05 = (cue) => makeSection('05', cue, (c) => ({
         { at: c('e8') + 1, eq: 'e8', ex: 26, box: true, x: 1060, y: 625, align: 'left' },
         { at: c('shape'), text: 'важна только форма (k)', color: C.gold, weight: 700, x: 1060, y: 750, align: 'left' },
         { at: c('ks'), text: 'шар 2/5 · диск 1/2 · кольцо 1 · брусок 0', size: 34, x: 1060, y: 840, align: 'left' }] },
-    { a: c('race'), title: 'Гонка с горки',
+    { a: c('race'), title: 'Гонка с горки', board: true,
       visual(ctx, t, u, al) {
         const x0 = 100, y0 = 300, x1 = 1000, y1 = 820, ang = Math.atan2(y1 - y0, x1 - x0), Ls = Math.hypot(x1 - x0, y1 - y0) - 70;
         slope(ctx, x0, y0, x1, y1, al);
-        const list = [['block', 0, C.white, 'брусок'], ['ball', 0.4, C.gold, 'шар'], ['disc', 0.5, C.cyan, 'диск'], ['hoop', 1, C.pink, 'кольцо']];
+        line(ctx, x1, y1, 1360, y1, C.cyan, al, 4, 10);
+        const list = [['block', 0, C.white, 'брусок'], ['ball', 0.4, C.gold, 'сплошной шар'], ['disc', 0.5, C.cyan, 'диск'], ['hoop', 1, C.pink, 'кольцо']];
         const T = Math.max(0, t - c('race') - 1.5);
         list.forEach(([k, kk, col, lab], i) => {
           const s = Math.min(Ls, (260 / (1 + kk)) * T * T), off = (i - 1.5) * 4;
-          roller(ctx, k, x0 + off, y0, ang, s, 32, al * (0.55 + 0.45 * (i === 3 ? 1 : 1)), col);
+          // once at the bottom, each one rolls off onto the flat and parks in finishing order (1st furthest)
+          if (s < Ls) roller(ctx, k, x0 + off, y0, ang, s, 32, al, col);
+          else roller(ctx, k, x1 + 50 + (3 - i) * 85, y1, 0, 0, 32, al, col);
           // finishing order labels
-          text(ctx, lab, 1200, 340 + i * 90, { size: 40, weight: 700, color: col, align: 'left', alpha: al });
-          text(ctx, `k = ${['0', '2/5', '1/2', '1'][i]}`, 1480, 340 + i * 90, { size: 36, font: MONO, color: C.grey, align: 'left', alpha: al });
-          if (s >= Ls) text(ctx, `${i + 1}`, 1150, 340 + i * 90, { size: 44, font: MONO, weight: 700, color: col, alpha: al, glow: 14 });
+          text(ctx, lab, 1200, 320 + i * 80, { size: 40, weight: 700, color: col, align: 'left', alpha: al });
+          text(ctx, `k = ${['0', '2/5', '1/2', '1'][i]}`, 1580, 320 + i * 80, { size: 36, font: MONO, color: C.grey, align: 'left', alpha: al });
+          if (s >= Ls) text(ctx, `${i + 1}`, 1150, 320 + i * 80, { size: 44, font: MONO, weight: 700, color: col, alpha: al, glow: 14 });
         });
       },
-      lines: [{ at: c('hoop'), text: 'вся масса кольца — на ободе', x: 1430, y: 760, weight: 700 },
-        { at: c('hoop') + 2, text: '→ больше энергии во вращение', x: 1430, y: 830, color: C.pink, silent: true }] },
+      lines: [{ at: c('hoop'), text: 'вся масса кольца — на ободе', x: 1430, y: 670, weight: 700 },
+        { at: c('hoop') + 2, text: '→ больше энергии во вращение', x: 1430, y: 730, color: C.pink, silent: true }] },
     { a: c('limit'), title: 'Предельный случай', layout: 'full',
       visual(ctx, t, u, al) {
         const fall = Math.min(1, 0.5 * Math.max(0, t - c('free') - 0.5) ** 2 * 0.6);

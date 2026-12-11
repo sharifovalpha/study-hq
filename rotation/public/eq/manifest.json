@@ -197,7 +197,7 @@
  "hd3": {
   "w": 25.835,
   "h": 4.676,
-  "tex": "N = \\frac{\\bar{\\omega}\\, t}{2\\pi} = \\frac{236 \\cdot 2{,}0}{2\\pi} = 75"
+  "tex": "N = \\frac{\\bar{\\omega}\\, t}{2\\pi} = \\frac{236 \\cdot 2{,}0}{2\\pi} \\approx 75"
  },
  "ac": {
   "w": 13.727,
@@ -280,9 +280,9 @@
   "tex": "\\sum F = 0, \\quad \\sum \\tau \\ne 0"
  },
  "screw": {
-  "w": 12.403,
+  "w": 10.892,
   "h": 4.959,
-  "tex": "\\frac{F_{\\text{out}}}{F_{\\text{in}}} = \\frac{2\\pi r}{L}"
+  "tex": "\\frac{F_2}{F_1} = \\frac{2\\pi r}{L}"
  },
  "i1": {
   "w": 7.895,
@@ -357,7 +357,7 @@
  "sk3": {
   "w": 10.927,
   "h": 5.052,
-  "tex": "\\frac{2{,}34}{0{,}36} \\approx 6{,}5"
+  "tex": "\\frac{2{,}34}{0{,}36} = 6{,}5"
  },
  "e1": {
   "w": 10.3,
@@ -375,9 +375,9 @@
   "tex": "\\tau\\,\\Delta\\varphi = \\tfrac{1}{2} I \\omega^2"
  },
  "e4": {
-  "w": 18.709,
+  "w": 19.671,
   "h": 2.78,
-  "tex": "E = \\tfrac{1}{2}mv^2 + \\tfrac{1}{2}I\\omega^2"
+  "tex": "E_k = \\tfrac{1}{2}mv^2 + \\tfrac{1}{2}I\\omega^2"
  },
  "e5": {
   "w": 25.843,
@@ -415,9 +415,9 @@
   "tex": "v = \\sqrt{\\frac{2 \\cdot 9{,}81 \\cdot 1{,}5}{1 + 0{,}4}} \\approx 4{,}6"
  },
  "e12": {
-  "w": 24.908,
+  "w": 23.645,
   "h": 2.851,
-  "tex": "v_{\\text{sl}} = \\sqrt{2 \\cdot 9{,}81 \\cdot 1{,}5} \\approx 5{,}4"
+  "tex": "v = \\sqrt{2 \\cdot 9{,}81 \\cdot 1{,}5} \\approx 5{,}4"
  },
  "e13": {
   "w": 18.119,
@@ -450,9 +450,9 @@
   "tex": "L = m v r"
  },
  "L6": {
-  "w": 24.053,
-  "h": 1.902,
-  "tex": "\\tau_{\\text{ext}} = 0 \\;\\Rightarrow\\; I_1\\omega_1 = I_2\\omega_2"
+  "w": 25.513,
+  "h": 3.167,
+  "tex": "\\sum\\tau = 0 \\;\\Rightarrow\\; I_1\\omega_1 = I_2\\omega_2"
  },
  "L7": {
   "w": 8.855,
@@ -472,7 +472,7 @@
  "L10": {
   "w": 26.704,
   "h": 2.456,
-  "tex": "T = 25 \\cdot 24 \\cdot 60 \\cdot 10^{-4} \\approx 3{,}6"
+  "tex": "T = 25 \\cdot 24 \\cdot 60 \\cdot 10^{-4} = 3{,}6"
  },
  "c_eq": {
   "w": 8.962,

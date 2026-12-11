@@ -23,7 +23,7 @@ export const make06 = (cue) => makeSection('06', cue, (c) => ({
         text(ctx, 'нет внешнего момента силы →', W / 2, 400, { size: 48, alpha: al * pop(t, c('law') + 1.5) });
         text(ctx, 'момент импульса не меняется', W / 2, 480, { size: 56, weight: 700, color: C.gold, alpha: al * pop(t, c('law') + 3), glow: 12 });
       },
-      lines: [{ at: c('L6'), eq: 'L6', ex: 36, x: W / 2, y: 680 }] },
+      lines: [{ at: c('L6'), eq: 'L6', ex: 36, x: W / 2, y: 680 }, { at: c('L6') + 0.5, text: 'Στ — сумма внешних моментов сил', x: W / 2, y: 800, color: C.grey, italic: true, size: 34, silent: true }] },
     { a: c('vector'), title: 'L — вектор вдоль оси',
       visual(ctx, t, u, al) {
         // a spinning disc in perspective, L up its axis
@@ -31,21 +31,26 @@ export const make06 = (cue) => makeSection('06', cue, (c) => ({
         ctx.save(); ctx.globalAlpha = clamp(al); ctx.strokeStyle = C.cyan; ctx.lineWidth = 6; ctx.shadowColor = C.cyan; ctx.shadowBlur = 20; ctx.fillStyle = rgba(C.cyan, 0.1);
         ctx.beginPath(); ctx.ellipse(x, y, R, R * k, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
         for (let i = 0; i < 3; i++) { const b = a + (i * 2 * Math.PI) / 3; glowDot(ctx, x + R * Math.cos(b), y + R * k * Math.sin(b), 8, C.gold, al); }
+        const pc = pop(t, c('curl')), ly = y - 230, rx = 95, ry = 30;
+        if (pc > 0) { ctx.save(); ctx.globalAlpha = al * pc * 0.45; ctx.strokeStyle = C.gold; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, ly, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.restore(); }
         arrow(ctx, x, y, x, y - 400, { color: C.eq, alpha: al * pop(t, c('vector') + 1, 0.6), lw: 9, head: 28 });
+        if (pc > 0) {
+          ctx.save(); ctx.globalAlpha = al * pc; ctx.strokeStyle = C.gold; ctx.lineWidth = 6; ctx.shadowColor = C.gold; ctx.shadowBlur = 12; ctx.beginPath(); ctx.ellipse(x, ly, rx, ry, 0, 0.35, Math.PI); ctx.stroke(); ctx.restore();
+          const ax = x + rx * Math.cos(0.35), ay = ly + ry * Math.sin(0.35);
+          arrow(ctx, ax - 30, ay + 6, ax + 12, ay - 8, { color: C.gold, alpha: al * pc, lw: 5, head: 20 });
+        }
         text(ctx, 'L', x + 50, y - 380, { size: 60, italic: true, weight: 700, color: C.eq, alpha: al * pop(t, c('vector') + 1) });
         // curled fingers hint
-        arc(ctx, x, y - 230, 70, 0.3, 5.6, C.gold, al * pop(t, c('curl')), 5, 12);
-        arrow(ctx, x + 70 * Math.cos(5.6), y - 230 + 70 * Math.sin(5.6), x + 70 * Math.cos(5.6) + 18, y - 230 + 70 * Math.sin(5.6) + 18, { color: C.gold, alpha: al * pop(t, c('curl')), lw: 5, head: 16 });
       },
       lines: [{ at: c('rhr'), text: 'правило правой руки', weight: 700 },
         { at: c('curl'), text: 'пальцы — по вращению,', color: C.gold }, { at: c('curl') + 2, text: 'большой палец — направление L', color: C.eq, silent: true },
-        { at: c('L7'), eq: 'L7', ex: 28, label: 'единицы:' }] },
-    { a: c('board'), title: 'Стул и гантели', lx: 1060, ly: 650, dy: 80,
+        { at: c('L7'), text: 'единицы: кг·м²/с', color: C.eq, weight: 700, size: 42 }] },
+    { a: c('board'), title: 'Стул и гантели', board: true, lx: 1060, ly: 650, dy: 80,
       visual(ctx, t, u, al) {
         const r = lerp(0.8, 0.2, easeInOut(ramp(t, c('pull'), c('pull') + 2.5))), I = I_of(r), w = L0 / I, E = 0.5 * I * w * w;
         // angle = ∫ω dt, integrated numerically from the scene start (deterministic)
         let ang = 0; const dt = 1 / 30; for (let s = c('board'); s < t; s += dt) { const rr = lerp(0.8, 0.2, easeInOut(ramp(s, c('pull'), c('pull') + 2.5))); ang -= (L0 / I_of(rr)) * dt * 0.6; }
-        const x = 480, y = 600, px = 330;
+        const x = 480, y = 570, px = 280;
         disc(ctx, x, y, 150, rgba(C.cyan, 0.08), al, C.cyanDim);
         disc(ctx, x, y, 70, rgba(C.cyan, 0.3), al, C.cyan, 16);
         for (const k of [0, Math.PI]) {
@@ -54,17 +59,17 @@ export const make06 = (cue) => makeSection('06', cue, (c) => ({
           disc(ctx, x + rr * cx, y + rr * sy, 28, C.gold, al, C.white, 16);
           if (t > c('cforce')) arrow(ctx, x + rr * cx, y + rr * sy, x + (rr - 90) * cx, y + (rr - 90) * sy, { color: C.pink, alpha: al * pop(t, c('cforce')), lw: 6 });
         }
-        text(ctx, 'вид сверху', x, 920, { size: 30, italic: true, color: C.grey, alpha: al });
+        text(ctx, 'вид сверху', x, 960, { size: 30, italic: true, color: C.grey, alpha: al });
         panel(ctx, 1040, 240, 760, 360, al);
         [['r гантелей', `${r.toFixed(2).replace('.', ',')} м`, C.gold], ['I', `${I.toFixed(2).replace('.', ',')} кг·м²`, C.white], ['ω', `${w.toFixed(2).replace('.', ',')} рад/с`, C.cyan],
-          ['L = Iω', `${(I * w).toFixed(1).replace('.', ',')}`, C.eq], ['E = ½Iω²', `${E.toFixed(1).replace('.', ',')} Дж`, C.pink]].forEach(([k, v, col], i) => {
+          ['L = Iω', `${(I * w).toFixed(1).replace('.', ',')} кг·м²/с`, C.eq], ['E = ½Iω²', `${E.toFixed(1).replace('.', ',')} Дж`, C.pink]].forEach(([k, v, col], i) => {
           text(ctx, k, 1080, 290 + i * 66, { size: 36, italic: true, color: col, align: 'left', alpha: al });
-          text(ctx, v, 1760, 290 + i * 66, { size: 34, font: MONO, weight: 700, color: col, align: 'right', alpha: al * (i === 4 ? pop(t, c('ke')) : 1) });
+          text(ctx, v, 1760, 290 + i * 66, { size: 34, font: MONO, weight: 700, color: col, align: 'right', alpha: al, glow: i === 4 ? 18 * Math.exp(-Math.max(0, t - c('ke')) / 1.5) * (t > c('ke') ? 1 : 0) : 0 });
         });
       },
       lines: [{ at: c('how'), text: 'L сохраняется — откуда энергия?', weight: 700, until: c('answer') + 0.5, slot: 0 },
         { at: c('answer'), text: 'руки студента совершают работу', color: C.gold, weight: 700, slot: 0 },
-        { at: c('pullin'), text: 'сила к центру — по движению → работа > 0', size: 32, slot: 1 },
+        { at: c('pullin'), text: 'пока тянут: сила и смещение к центру → работа > 0', size: 30, slot: 1 },
         { at: c('noTau'), text: 'сила направлена на ось → момента нет', size: 32, slot: 2 },
         { at: c('summary'), text: 'энергия меняется, L — нет', color: C.eq, weight: 700, size: 42, slot: 3 }] },
     { a: c('trap'), title: 'Ловушка', layout: 'full',
@@ -83,6 +88,6 @@ export const make06 = (cue) => makeSection('06', cue, (c) => ({
         text(ctx, sh > 0.5 ? 'R = 0,01 R☉' : 'Солнце', x, y + 360, { size: 38, weight: 700, alpha: al });
       },
       lines: [{ at: c('L9'), eq: 'L9', ex: 26 }, { at: c('L10'), eq: 'L10', ex: 24, unit: 'мин' },
-        { at: c('L10') + 2, text: '25 суток → примерно 3,6 минуты', color: C.gold, weight: 700, size: 44 }] },
+        { at: c('L10') + 2, text: '25 суток → примерно 3,5–3,6 минуты', color: C.gold, weight: 700, size: 44 }] },
   ],
 }));
