@@ -9,3 +9,4 @@ output/render.log
 audio/*.wav
 output/chunks/
 output/sheets/
+output/range.json
