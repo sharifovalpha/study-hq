@@ -34,7 +34,7 @@ function torqueFig(ctx, t, al, { th, showPerp = 0, showArm = 0, ox = 300, oy = 6
     text(ctx, 'd', (ox + fx) / 2 + sg * sx * 48, (oy + fy) / 2 + sg * sy * 48, { size: 46, italic: true, color: C.cyan, alpha: al * showArm });
   }
   arrow(ctx, ex, ey, ex + Fx * FL, ey + Fy * FL, { color: C.eq, alpha: al, lw: 7 });
-  text(ctx, 'F', ex + Fx * (FL + 40), ey + Fy * (FL + 40), { size: 48, italic: true, color: C.eq, alpha: al });
+  text(ctx, 'F', ex + Fx * (FL + 40) + 34, ey + Fy * (FL + 40), { size: 48, italic: true, color: C.eq, alpha: al });
   arc(ctx, ex, ey, 70, 0, -th, C.gold, al, 3, 6);
   text(ctx, 'θ', ex + 100 * Math.cos(-th / 2), ey + 100 * Math.sin(-th / 2), { size: 40, italic: true, color: C.gold, alpha: al });
   if (showPerp > 0) {
@@ -52,7 +52,7 @@ export const make03 = (cue) => makeSection('03', cue, (c) => ({
     { a: c('wrench'), title: 'Вращающее действие силы',
       visual(ctx, t, u, al) {
         const along = pop(t, c('along'), 0.5), ox = 240, oy = 600, L = 600;
-        const turn = -0.25 * easeInOut(ramp(t, c('wrench') + 1.5, c('wrench') + 3.5)) * (1 - along);
+        const turn = 0.25 * easeInOut(ramp(t, c('wrench') + 1.5, c('wrench') + 3.5)) * (1 - along);
         wrench(ctx, ox, oy, turn, L, al);
         const ex = ox + (L - 40) * Math.cos(turn), ey = oy + (L - 40) * Math.sin(turn);
         arrow(ctx, ex, ey - 200, ex, ey - 30, { color: C.eq, alpha: al * (1 - along), lw: 7 });

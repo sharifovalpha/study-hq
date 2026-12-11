@@ -2,7 +2,7 @@
 import { COLORS } from './config.js';
 import { clamp, lerp, easeOut, easeInOut, ramp, rgba } from './util.js';
 import { W, MONO, text, arrow, glowDot, drawWheel, pop } from './common.js';
-import { makeSection, panel, line, arc, disc, dashed } from './engine.js';
+import { makeSection, panel, line, arc, arcHead, disc, dashed } from './engine.js';
 const C = COLORS;
 
 /** a light rod with a mass at each end at distance r (px), turned by angle a */
@@ -52,8 +52,8 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
         line(ctx, x, y, x + R * Math.cos(a), y + R * Math.sin(a), C.white, al, 3);
         disc(ctx, x, y, 7, C.white, al);
         const bx = x + R * Math.cos(a), by = y + R * Math.sin(a);
-        arrow(ctx, bx, by, bx - Math.sin(a) * 170, by + Math.cos(a) * 170, { color: C.eq, alpha: al * pop(t, c('one') + 2), lw: 7 });
-        text(ctx, 'F', bx - Math.sin(a) * 200, by + Math.cos(a) * 200, { size: 44, italic: true, color: C.eq, alpha: al * pop(t, c('one') + 2) });
+        arrow(ctx, bx, by, bx + Math.sin(a) * 170, by - Math.cos(a) * 170, { color: C.eq, alpha: al * pop(t, c('one') + 2), lw: 7 });
+        text(ctx, 'F', bx + Math.sin(a) * 200, by - Math.cos(a) * 200, { size: 44, italic: true, color: C.eq, alpha: al * pop(t, c('one') + 2) });
         disc(ctx, bx, by, 24, C.gold, al, C.white, 18);
         text(ctx, 'm', bx + 40, by - 30, { size: 40, italic: true, color: C.gold, alpha: al });
         text(ctx, 'r', x + (R / 2) * Math.cos(a) + 20, y + (R / 2) * Math.sin(a) + 30, { size: 42, italic: true, alpha: al });
@@ -66,7 +66,7 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
         line(ctx, x, y, x + r * Math.cos(a), y + r * Math.sin(a), C.cyan, al, 8, 12); disc(ctx, x, y, 9, C.white, al);
         disc(ctx, x + r * Math.cos(a), y + r * Math.sin(a), 26, C.gold, al, C.white, 18);
         const bx = x + r * Math.cos(a), by = y + r * Math.sin(a), v = 0.3 * r;
-        arrow(ctx, bx, by, bx - Math.sin(a) * v, by + Math.cos(a) * v, { color: C.gold, alpha: al * pop(t, c('f2')), lw: 6 });
+        arrow(ctx, bx, by, bx + Math.sin(a) * v, by - Math.cos(a) * v, { color: C.gold, alpha: al * pop(t, c('f2')), lw: 6 });
         text(ctx, f2 > 0.5 ? '2r' : 'r', x + (r / 2) * Math.cos(a), y + (r / 2) * Math.sin(a) + 44, { size: 44, italic: true, alpha: al });
       },
       lines: [{ at: c('f1'), text: '1-й множитель r: сила дальше от оси', color: C.eq }, { at: c('f1') + 2, text: '→ больший момент силы', silent: true },
@@ -79,8 +79,8 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
         const a1 = 1.2, a2 = a1 / 9, spin = (tt, t0, al) => { const s = clamp(tt - t0, 0, 3); return [-0.5 * al * s * s - al * 3 * Math.max(0, tt - t0 - 3), al * s * (tt >= t0 ? 1 : 0)]; };
         let ang, wShow;
         if (t < tO) [ang, wShow] = spin(t, tA, a1);
-        else if (t < tB) { const [a0, w0] = spin(tO, tA, a1), k = Math.min(1, (t - tO) / 0.3), k2 = k * (2 - k); ang = a0 - w0 * 0.15 * k2; wShow = w0 * (1 - k); } // brake to a full stop, then a fresh run
-        else { const [a0] = spin(tO, tA, a1), [a3, w3] = spin(t, tB, a2); ang = a0 - spin(tO, tA, a1)[1] * 0.15 + a3; wShow = w3; }
+        else if (t < tB) { const [a0, w0] = spin(tO, tA, a1), k = Math.min(1, (t - tO) / 0.08), k2 = k * (2 - k); ang = a0 - w0 * 0.04 * k2; wShow = w0 * (1 - k); } // brake to a full stop, then a fresh run
+        else { const [a0] = spin(tO, tA, a1), [a3, w3] = spin(t, tB, a2); ang = a0 - spin(tO, tA, a1)[1] * 0.04 + a3; wShow = w3; }
         const r = lerp(90, 270, out);
         rod(ctx, 500, 600, 300, r, ang, al, { ms: 26 });
         panel(ctx, 1080, 300, 700, 260, al);
@@ -88,8 +88,11 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
         text(ctx, `${lerp(0.3, 0.9, out).toFixed(1).replace('.', ',')} м`, 1730, 370, { size: 40, font: MONO, weight: 700, color: C.gold, align: 'right', alpha: al });
         text(ctx, 'ω', 1130, 460, { size: 44, italic: true, color: C.cyan, align: 'left', alpha: al });
         text(ctx, `${wShow.toFixed(2).replace('.', ',')} рад/с`, 1730, 460, { size: 40, font: MONO, weight: 700, color: C.cyan, align: 'right', alpha: al });
-        if (t >= tA && t < tA + 3) text(ctx, '⟳ τ', 500, 860, { size: 72, color: C.eq, alpha: al, glow: 16 });
-        if (t >= tB && t < tB + 3) text(ctx, '⟳ τ', 500, 860, { size: 72, color: C.eq, alpha: al, glow: 16 });
+        // torque indicator: a curved arrow under the rod, counter-clockwise like the spin-up
+        if ((t >= tA && t < tA + 3) || (t >= tB && t < tB + 3)) {
+          arc(ctx, 500, 600, 330, 1.15, 1.95, C.eq, al, 7, 16); arcHead(ctx, 500, 600, 330, 1.15, -1, C.eq, al);
+          text(ctx, 'τ', 500, 990, { size: 56, italic: true, color: C.eq, alpha: al, glow: 12 });
+        }
       },
       lines: [{ at: c('out'), text: 'массы — наружу', x: 1430, y: 660, color: C.gold },
         { at: c('slower'), text: 'масса та же — I в 9 раз больше', x: 1430, y: 750, weight: 700 },
@@ -129,6 +132,7 @@ export const make04 = (cue) => makeSection('04', cue, (c) => ({
         text(ctx, out > 0.5 ? 'руки разведены' : 'руки прижаты', x, y + 410, { size: 40, weight: 700, alpha: al });
       },
       lines: [{ at: c('sk1') - 1.5, text: 'модель: тело — цилиндр, руки — стержни', color: C.grey, italic: true, size: 30, x: 480, y: 1000, silent: true },
+        { at: c('sk2') + 1, text: 'пример: M = 50 кг, R = 0,12 м; руки 2 × 7,5 кг, L ≈ 0,65 м', color: C.grey, italic: true, size: 26, x: 480, y: 1040, silent: true },
         { at: c('sk1') + 1, eq: 'sk1', ex: 28, unit: 'кг·м²', label: 'прижаты:' },
         { at: c('sk2'), eq: 'sk2', ex: 28, unit: 'кг·м²', label: 'разведены:' },
         { at: c('sk3'), eq: 'sk3', ex: 28 },

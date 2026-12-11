@@ -41,6 +41,7 @@ export const make01 = (cue) => makeSection('01', cue, (c) => ({
         drawWheel(ctx, WX, WY, R, ang, { alpha: al });
         const x = WX + R * Math.cos(ang), y = WY + R * Math.sin(ang), tx = Math.sin(ang), ty = -Math.cos(ang);
         arrow(ctx, x, y, x + tx * 40 * w, y + ty * 40 * w, { color: C.gold, alpha: al, lw: 5 });
+        text(ctx, 'v', x + tx * 40 * w + 30, y + ty * 40 * w - 10, { size: 40, italic: true, color: C.gold, alpha: al * clamp(w * 2) });
         text(ctx, `ω растёт`, WX, WY + R + 70, { size: 38, italic: true, color: C.grey, alpha: al });
       },
       lines: [{ at: c('tang') + 1.5, eq: 'at_ra', ex: 30 }, { at: c('tang') + 3, text: 'α — как быстро раскручивается колесо', color: C.grey, italic: true }] },
@@ -64,7 +65,8 @@ export const make01 = (cue) => makeSection('01', cue, (c) => ({
         const r = 210 * lerp(1, 1.45, easeInOut(ramp(t, c('radius'), c('radius') + 1.2)));
         drawWheel(ctx, WX, WY, r, ang, { alpha: al });
         const x = WX + r * Math.cos(ang), y = WY + r * Math.sin(ang), tx = Math.sin(ang), ty = -Math.cos(ang), v = w * r / 210;
-        arrow(ctx, x, y, x + tx * 26 * v, y + ty * 26 * v, { color: C.gold, alpha: al * clamp(v), lw: 5 });
+        const vl = Math.min(26 * v, 170); // capped so it never leaves the frame
+        arrow(ctx, x, y, x + tx * vl, y + ty * vl, { color: C.gold, alpha: al * clamp(v), lw: 5 });
         panel(ctx, 1080, 330, 700, 380, al);
         const R1 = r / 210;
         [['θ', `${(-ang).toFixed(1)} рад`, C.gold], ['ω', `${w.toFixed(2)} рад/с`, C.cyan], ['v = rω', `${(w * R1).toFixed(2)} м/с`, C.eq], ['r', `${R1.toFixed(2)} м`, C.white]].map(([a, b, c]) => [a, b.replace('.', ','), c]).forEach(([k, v2, col], i) => {
@@ -95,7 +97,7 @@ export const make01 = (cue) => makeSection('01', cue, (c) => ({
         text(ctx, 'v = rω', x + 90, G - 2 * R - 40, { size: 40, italic: true, color: C.cyan, alpha: al * pop(t, c('centerv')) });
         if (turn >= 1) text(ctx, '2πr', (xs + x) / 2, G + 60, { size: 50, italic: true, color: C.gold, alpha: al * pop(t, c('oneturn') + 3.5), glow: 14 });
       },
-      lines: [{ at: c('centerv'), eq: 'roll', ex: 26, x: 1500, y: 300 }, { at: c('oneturn') + 3.6, eq: 'roll_d', ex: 26, x: 1500, y: 400 }] },
+      lines: [{ at: c('centerv'), eq: 'roll', ex: 26, x: 560, y: 300 }, { at: c('oneturn') + 3.6, eq: 'roll_d', ex: 26, x: 560, y: 400 }] },
     { a: c('exam'), title: 'Задача: жёсткий диск', ly: 280, dy: 135,
       visual(ctx, t, u, al) {
         const spinU = Math.min(u, 6), ang = -0.5 * 3 * spinU * spinU;

@@ -2,7 +2,7 @@
 import { COLORS } from './config.js';
 import { clamp, lerp, easeOut, easeInOut, ramp, rgba } from './util.js';
 import { W, MONO, text, arrow, glowDot, drawWheel, pop } from './common.js';
-import { makeSection, panel, line, arc, disc, dashed } from './engine.js';
+import { makeSection, panel, line, arc, arcHead, disc, dashed } from './engine.js';
 const C = COLORS;
 
 /** an incline from (x0, y0) top-left down to (x1, y1) */
@@ -41,7 +41,7 @@ export const make05 = (cue) => makeSection('05', cue, (c) => ({
         const s = Math.max(0, t - c('spin')), w = Math.min(s, 6) * 0.6, ang = -(s < 6 ? 0.3 * s * s : 10.8 + 3.6 * (s - 6)) - 0.4 * Math.min(u, t - c('stores'));
         drawWheel(ctx, 480, 560, 260, ang, { alpha: al, spokes: 8 });
         text(ctx, 'никуда не движется — но хранит энергию', 480, 900, { size: 32, italic: true, color: C.grey, alpha: al * pop(t, c('stores') + 1) });
-        if (t > c('spin')) arc(ctx, 480, 560, 310, -2.4, -0.8, C.eq, al * pop(t, c('spin') + 1), 6, 16);
+        if (t > c('spin')) { arc(ctx, 480, 560, 310, -2.4, -0.8, C.eq, al * pop(t, c('spin') + 1), 6, 16); arcHead(ctx, 480, 560, 310, -2.4, -1, C.eq, al * pop(t, c('spin') + 1)); }
         if (t > c('spin')) text(ctx, 'τ', 480 + 360 * Math.cos(-1.6), 560 + 360 * Math.sin(-1.6), { size: 48, italic: true, color: C.eq, alpha: al * pop(t, c('spin') + 1) });
       },
       lines: [{ at: c('e1'), eq: 'e1', ex: 28 }, { at: c('e2'), eq: 'e2', ex: 26 }, { at: c('e3'), eq: 'e3', ex: 28 },
@@ -53,7 +53,7 @@ export const make05 = (cue) => makeSection('05', cue, (c) => ({
         line(ctx, 100, G, 1000, G, C.white, al * 0.4, 3);
         drawWheel(ctx, x, G - R, R, phi, { alpha: al });
         arrow(ctx, x, G - R, x + 150, G - R, { color: C.lin, alpha: al, lw: 5 });
-        arc(ctx, x, G - R, R + 30, -2.6, -1.4, C.eq, al, 5, 10);
+        arc(ctx, x, G - R, R + 30, -2.6, -1.4, C.eq, al, 5, 10); arcHead(ctx, x, G - R, R + 30, -1.4, 1, C.eq, al);
         text(ctx, '½mv²', 300, 380, { size: 50, italic: true, color: C.lin, alpha: al * pop(t, c('e4') + 2) });
         text(ctx, 'вперёд', 300, 440, { size: 32, color: C.grey, alpha: al * pop(t, c('e4') + 2) });
         text(ctx, '½Iω²', 700, 380, { size: 50, italic: true, color: C.eq, alpha: al * pop(t, c('e4') + 4) });
@@ -73,7 +73,7 @@ export const make05 = (cue) => makeSection('05', cue, (c) => ({
         { at: c('e6'), eq: 'e6', ex: 24, x: 1060, y: 360, align: 'left' }, { at: c('e7'), eq: 'e7', ex: 24, x: 1060, y: 470, align: 'left' },
         { at: c('e8') + 1, eq: 'e8', ex: 26, box: true, x: 1060, y: 625, align: 'left' },
         { at: c('shape'), text: 'важна только форма (k)', color: C.gold, weight: 700, x: 1060, y: 750, align: 'left' },
-        { at: c('ks'), text: 'шар 2/5 · диск 1/2 · кольцо 1 · брусок 0', size: 34, x: 1060, y: 840, align: 'left' }] },
+        { at: c('ks'), text: 'сплошной шар 2/5 · диск 1/2 · кольцо 1 · брусок 0', size: 34, x: 1060, y: 840, align: 'left' }] },
     { a: c('race'), title: 'Гонка с горки', board: true,
       visual(ctx, t, u, al) {
         const x0 = 100, y0 = 300, x1 = 1000, y1 = 820, ang = Math.atan2(y1 - y0, x1 - x0), Ls = Math.hypot(x1 - x0, y1 - y0) - 70;

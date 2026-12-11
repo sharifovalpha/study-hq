@@ -10,7 +10,7 @@ const WX = 520, WY = 590;
 function orbit(ctx, x, y, R, a, al, { vLen = 150, aLen = 0, aAl = 1, vAl = 1 } = {}) {
   arc(ctx, x, y, R, 0, 6.2832, rgba(C.cyan, 0.45), al, 3, 0);
   disc(ctx, x, y, 7, C.cyan, al);
-  const bx = x + R * Math.cos(a), by = y + R * Math.sin(a), tx = -Math.sin(a), ty = Math.cos(a);
+  const bx = x + R * Math.cos(a), by = y + R * Math.sin(a), tx = Math.sin(a), ty = -Math.cos(a); // callers move the ball with a decreasing angle (counter-clockwise)
   if (vAl > 0) arrow(ctx, bx, by, bx + tx * vLen, by + ty * vLen, { color: C.gold, alpha: al * vAl, lw: 6 });
   if (aLen > 0) arrow(ctx, bx, by, bx - Math.cos(a) * aLen, by - Math.sin(a) * aLen, { color: C.pink, alpha: al * aAl, lw: 6 });
   glowDot(ctx, bx, by, 16, C.white, al);

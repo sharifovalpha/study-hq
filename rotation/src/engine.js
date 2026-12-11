@@ -93,6 +93,16 @@ export function arc(ctx, x, y, r, a0, a1, color, al, lw = 5, glow = 12) {
   ctx.save(); ctx.globalAlpha = clamp(al); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.shadowColor = color; ctx.shadowBlur = glow;
   ctx.beginPath(); ctx.arc(x, y, r, a0, a1, a1 < a0); ctx.stroke(); ctx.restore();
 }
+/** arrowhead at angle a on a circle (x, y, r); dir +1 = increasing angle (clockwise on screen), −1 = counter-clockwise */
+export function arcHead(ctx, x, y, r, a, dir, color, al) {
+  const px = x + r * Math.cos(a), py = y + r * Math.sin(a), dx = -Math.sin(a) * dir, dy = Math.cos(a) * dir;
+  arrowHead(ctx, px - dx * 26, py - dy * 26, px + dx * 6, py + dy * 6, color, al);
+}
+function arrowHead(ctx, x0, y0, x1, y1, color, al) {
+  const a = Math.atan2(y1 - y0, x1 - x0), h = 22;
+  ctx.save(); ctx.globalAlpha = clamp(al); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); ctx.restore();
+}
 export function disc(ctx, x, y, r, fill, al, stroke = null, glow = 0) {
   ctx.save(); ctx.globalAlpha = clamp(al); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = fill; ctx.fill();
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = glow; } ctx.stroke(); }
