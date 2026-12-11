@@ -5,6 +5,7 @@ Files (all in `rotation/`):
 - Thumbnail: `youtube/cover_1280x720.jpg`
 - Russian subtitles: `youtube/subs_ru.srt`
 - Uzbek subtitles (2021 reform Latin): `youtube/subs_uz.srt`
+- English subtitles: `youtube/subs_en.srt`
 
 ## Title
 
@@ -33,7 +34,7 @@ Files (all in `rotation/`):
 • Шар с горки: 3 м по склону 30° (v ≈ 4,6 м/с против 5,4 м/с при скольжении)
 • Белый карлик: Солнце сжимается до 1% радиуса — каким станет период вращения? (≈ 3,6 мин)
 
-Субтитры: русский и узбекский (Ōzbekça subtitrlar ham bor — sozlamalardan tanlang).
+Субтитры: русский, узбекский и английский (Ōzbekça subtitrlar ham bor · English subtitles available — sozlamalardan tanlang / see settings).
 
 #физика #механика #вращение
 
@@ -54,3 +55,4 @@ Files (all in `rotation/`):
 2. If the video language isn't set yet, choose **Russian**.
 3. **Add language → Russian** → Subtitles **Add** → **Upload file** → *With timing* → `subs_ru.srt` → Publish.
 4. **Add language → Uzbek** → **Add** → **Upload file** → *With timing* → `subs_uz.srt` → Publish.
+5. **Add language → English** → **Add** → **Upload file** → *With timing* → `subs_en.srt` → Publish.

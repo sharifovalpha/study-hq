@@ -1,0 +1,1292 @@
+1
+00:00:02,100 --> 00:00:04,150
+Rotation, from the very beginning.
+
+2
+00:00:04,200 --> 00:00:08,250
+This course covers everything about
+rotation in your mechanics course:
+
+3
+00:00:08,300 --> 00:00:13,390
+angular velocity and angular
+acceleration, circular motion, torque,
+
+4
+00:00:13,440 --> 00:00:17,450
+moment of inertia, rotational
+energy and angular momentum.
+
+5
+00:00:17,500 --> 00:00:18,990
+Watch the board.
+
+6
+00:00:19,040 --> 00:00:22,230
+Every section has a
+board you can play with,
+
+7
+00:00:22,280 --> 00:00:25,150
+derivations of the formulas
+and exam problems.
+
+8
+00:00:25,200 --> 00:00:26,930
+Here is the most important idea.
+
+9
+00:00:26,980 --> 00:00:31,410
+Rotation is translational
+motion with new names.
+
+10
+00:00:31,460 --> 00:00:33,430
+Distance becomes angle.
+
+11
+00:00:33,480 --> 00:00:36,010
+Mass becomes moment of inertia.
+
+12
+00:00:36,060 --> 00:00:38,590
+Force becomes torque.
+
+13
+00:00:38,640 --> 00:00:42,270
+Once you see this, every law
+of rotation turns out to be
+
+14
+00:00:42,320 --> 00:00:44,090
+a law you already know.
+
+15
+00:00:44,140 --> 00:00:45,770
+Look at the table.
+
+16
+00:00:45,820 --> 00:00:48,790
+Displacement s becomes the angle θ.
+
+17
+00:00:48,840 --> 00:00:52,270
+Velocity v becomes angular velocity ω.
+
+18
+00:00:52,320 --> 00:00:55,770
+Acceleration a becomes
+angular acceleration α.
+
+19
+00:00:55,820 --> 00:00:59,710
+Mass m becomes moment of inertia I.
+
+20
+00:00:59,760 --> 00:01:03,130
+Force F becomes torque τ.
+
+21
+00:01:03,180 --> 00:01:08,250
+And so F = ma turns into τ = Iα.
+
+22
+00:01:08,300 --> 00:01:09,770
+The rest follows the same way.
+
+23
+00:01:09,820 --> 00:01:14,710
+Work, force times distance,
+becomes torque times angle.
+
+24
+00:01:14,760 --> 00:01:19,070
+Power, force times velocity,
+becomes torque times ω.
+
+25
+00:01:19,120 --> 00:01:22,270
+Kinetic energy, ½mv²,
+
+26
+00:01:22,320 --> 00:01:24,630
+becomes ½Iω².
+
+27
+00:01:24,680 --> 00:01:29,550
+And momentum, mv, becomes
+angular momentum, Iω.
+
+28
+00:01:29,600 --> 00:01:32,470
+This gives you a useful exam habit.
+
+29
+00:01:32,520 --> 00:01:36,350
+If a rotation problem looks
+unfamiliar, ask yourself
+
+30
+00:01:36,400 --> 00:01:40,110
+what the same problem would look
+like for straight-line motion.
+
+31
+00:01:40,160 --> 00:01:46,120
+Solve it in your head,
+then swap the symbols.
+
+32
+00:01:48,340 --> 00:01:49,670
+Section one.
+
+33
+00:01:49,720 --> 00:01:53,110
+Angle, angular velocity
+and angular acceleration.
+
+34
+00:01:53,160 --> 00:01:56,230
+Picture a point on the
+rim of a spinning wheel.
+
+35
+00:01:56,280 --> 00:01:57,890
+It moves along an arc.
+
+36
+00:01:57,940 --> 00:02:03,270
+If angles are measured in radians,
+the arc length is simply s = rθ.
+
+37
+00:02:03,320 --> 00:02:05,490
+That is exactly the
+definition of the radian.
+
+38
+00:02:05,540 --> 00:02:09,970
+A full turn has an arc
+length of 2πr, so one turn
+
+39
+00:02:10,020 --> 00:02:11,530
+is 2π radians.
+
+40
+00:02:11,580 --> 00:02:13,430
+Now divide by time.
+
+41
+00:02:13,480 --> 00:02:17,630
+The point's speed equals r
+times the rate of change of θ,
+
+42
+00:02:17,680 --> 00:02:19,210
+that is, rω.
+
+43
+00:02:19,260 --> 00:02:24,690
+Every point on the wheel has the same ω, but
+points farther from the axis move faster,
+
+44
+00:02:24,740 --> 00:02:26,350
+because r is larger.
+
+45
+00:02:26,400 --> 00:02:31,910
+Divide by time once more to get the
+tangential acceleration: a = rα,
+
+46
+00:02:31,960 --> 00:02:35,470
+where α tells you how
+quickly the wheel spins up.
+
+47
+00:02:35,520 --> 00:02:41,450
+Unit conversion: ω = 2πf, or 2π/T.
+
+48
+00:02:41,500 --> 00:02:44,870
+To convert revolutions per
+minute into radians per second,
+
+49
+00:02:44,920 --> 00:02:47,810
+multiply by 2π and divide by 60.
+
+50
+00:02:47,860 --> 00:02:50,050
+When the angular acceleration is constant,
+
+51
+00:02:50,100 --> 00:02:54,070
+the constant-acceleration equations
+carry over letter for letter.
+
+52
+00:02:54,120 --> 00:02:57,183
+ω = ω₀ + αt.
+
+53
+00:02:57,233 --> 00:03:01,430
+θ = ω₀t + ½αt².
+
+54
+00:03:01,480 --> 00:03:05,630
+ω² = ω₀² + 2αθ.
+
+55
+00:03:05,680 --> 00:03:10,830
+And θ = ½(ω₀ + ω)·t.
+
+56
+00:03:10,880 --> 00:03:13,250
+On the board, press the spin-up button.
+
+57
+00:03:13,300 --> 00:03:17,050
+The wheel starts from
+rest with constant α.
+
+58
+00:03:17,100 --> 00:03:19,710
+Watch the angle grow faster and faster,
+
+59
+00:03:19,760 --> 00:03:22,470
+while the speed of the
+yellow dot grows steadily.
+
+60
+00:03:22,520 --> 00:03:26,710
+Increase the radius, and
+v = rω grows with it,
+
+61
+00:03:26,760 --> 00:03:28,770
+even though ω stays the same.
+
+62
+00:03:28,820 --> 00:03:30,010
+One trap.
+
+63
+00:03:30,060 --> 00:03:32,910
+Revolutions per minute are not an SI unit.
+
+64
+00:03:32,960 --> 00:03:37,290
+Always convert to radians per second
+before plugging into a formula.
+
+65
+00:03:37,340 --> 00:03:40,130
+And finally, rolling without slipping.
+
+66
+00:03:40,180 --> 00:03:43,070
+The point touching the ground
+is momentarily at rest,
+
+67
+00:03:43,120 --> 00:03:46,950
+so the centre of the wheel
+moves at speed v = rω.
+
+68
+00:03:47,000 --> 00:03:52,050
+In one full turn the wheel moves
+forward exactly one circumference.
+
+69
+00:03:52,100 --> 00:03:54,650
+Try the exam problems.
+
+70
+00:03:54,700 --> 00:03:57,210
+The hard-drive problem is a classic:
+
+71
+00:03:57,260 --> 00:04:01,410
+convert 4500 rpm into radians per second,
+
+72
+00:04:01,460 --> 00:04:03,950
+divide by the time to find α,
+
+73
+00:04:04,000 --> 00:04:07,410
+then use the average angular
+velocity to count the revolutions.
+
+74
+00:04:07,460 --> 00:04:12,453
+You should get 75.
+
+75
+00:04:13,260 --> 00:04:14,530
+Section two.
+
+76
+00:04:14,580 --> 00:04:18,610
+Circular motion needs a force
+pointing towards the centre.
+
+77
+00:04:18,660 --> 00:04:22,050
+A body moving in a
+circle at constant speed
+
+78
+00:04:22,100 --> 00:04:26,570
+is still accelerating, because the
+direction of its velocity keeps changing.
+
+79
+00:04:26,620 --> 00:04:30,510
+In a short time the velocity vector
+turns through a small angle,
+
+80
+00:04:30,560 --> 00:04:33,130
+and the change in velocity
+points towards the centre.
+
+81
+00:04:33,180 --> 00:04:38,790
+Working it out gives the
+centripetal acceleration: a = v²/r,
+
+82
+00:04:38,840 --> 00:04:41,190
+which is the same as ω²r.
+
+83
+00:04:41,240 --> 00:04:45,130
+By Newton's second law, this
+force towards the centre
+
+84
+00:04:45,180 --> 00:04:48,890
+must be provided by something real: mv²/r.
+
+85
+00:04:48,940 --> 00:04:50,890
+It can be the tension in a string,
+
+86
+00:04:50,940 --> 00:04:55,100
+friction on a spinning disc,
+or gravity for a satellite.
+
+87
+00:04:55,150 --> 00:04:58,850
+Centripetal force is not an
+extra force on the diagram.
+
+88
+00:04:58,900 --> 00:05:02,670
+It is a role played by forces
+that are already there.
+
+89
+00:05:02,720 --> 00:05:06,270
+On the board, the yellow arrow is
+the velocity, along the tangent.
+
+90
+00:05:06,320 --> 00:05:08,610
+The pink arrow is the
+acceleration, towards the centre.
+
+91
+00:05:08,660 --> 00:05:12,270
+Increase ω, and the pink
+arrow grows quickly,
+
+92
+00:05:12,320 --> 00:05:15,030
+because it depends on ω squared.
+
+93
+00:05:15,080 --> 00:05:17,890
+The board also shows
+Bob on a merry-go-round.
+
+94
+00:05:17,940 --> 00:05:22,890
+Friction holds him on the circle,
+but friction can give no more than μ
+
+95
+00:05:22,940 --> 00:05:24,450
+times mg.
+
+96
+00:05:24,500 --> 00:05:30,490
+Set ω to about 1.8 rad/s
+at a distance of 1.5 m,
+
+97
+00:05:30,540 --> 00:05:32,970
+and he is right on the edge of slipping.
+
+98
+00:05:33,020 --> 00:05:35,590
+Notice that his mass cancels.
+
+99
+00:05:35,640 --> 00:05:38,610
+A child would slip off at the same speed.
+
+100
+00:05:38,660 --> 00:05:40,650
+A quick word about gears.
+
+101
+00:05:40,700 --> 00:05:43,650
+Meshed teeth move at the same speed,
+
+102
+00:05:43,700 --> 00:05:46,650
+so the small gear spins faster.
+
+103
+00:05:46,700 --> 00:05:52,140
+The ratio of angular velocities is the
+inverse ratio of the numbers of teeth.
+
+104
+00:05:53,800 --> 00:05:55,210
+Section three.
+
+105
+00:05:55,260 --> 00:05:58,710
+Torque is the turning effect of a force.
+
+106
+00:05:58,760 --> 00:06:02,690
+Everyone knows a long spanner
+makes a tight nut easier to undo.
+
+107
+00:06:02,740 --> 00:06:08,050
+And everyone knows that pushing along the
+spanner, straight at the nut, does nothing.
+
+108
+00:06:08,100 --> 00:06:11,190
+Torque describes both of these facts.
+
+109
+00:06:11,240 --> 00:06:15,510
+Torque equals r times F
+times sin θ: τ = rF sin θ.
+
+110
+00:06:15,560 --> 00:06:21,090
+Here r is the distance from the axis
+to where the force acts, and θ is
+
+111
+00:06:21,140 --> 00:06:23,590
+the angle between the force and that line.
+
+112
+00:06:23,640 --> 00:06:28,750
+You can read this formula in two
+ways, and both give the same number.
+
+113
+00:06:28,800 --> 00:06:33,330
+Either only the perpendicular
+part of the force turns: F sin θ.
+
+114
+00:06:33,380 --> 00:06:36,870
+Or the whole force acts,
+multiplied by the lever arm d,
+
+115
+00:06:36,920 --> 00:06:41,570
+the perpendicular distance from the
+axis to the force's line of action.
+
+116
+00:06:41,620 --> 00:06:44,210
+And d = r sin θ.
+
+117
+00:06:44,260 --> 00:06:49,970
+On the board, the dashed line is the line of action,
+and the blue dashed line shows the lever arm.
+
+118
+00:06:50,020 --> 00:06:51,250
+Change the angle.
+
+119
+00:06:51,300 --> 00:06:56,130
+At 90° the lever arm is the whole length
+of the spanner, and the torque is largest.
+
+120
+00:06:56,180 --> 00:07:00,590
+As the angle goes to zero, the force points
+at the axis, the lever arm vanishes,
+
+121
+00:07:00,640 --> 00:07:02,270
+and so does the torque.
+
+122
+00:07:02,320 --> 00:07:04,690
+Torque is measured in newton-metres.
+
+123
+00:07:04,740 --> 00:07:09,310
+These are the same units as the
+joule, but torque is not energy,
+
+124
+00:07:09,360 --> 00:07:12,350
+so never write it in joules.
+
+125
+00:07:12,400 --> 00:07:14,710
+Now work and power.
+
+126
+00:07:14,760 --> 00:07:17,650
+Turn the spanner through a small angle Δφ.
+
+127
+00:07:17,700 --> 00:07:20,410
+The end of the spanner moves by rΔφ,
+
+128
+00:07:20,460 --> 00:07:23,930
+and only the perpendicular
+part of the force does work.
+
+129
+00:07:23,980 --> 00:07:28,250
+So the work equals the torque times Δφ.
+
+130
+00:07:28,300 --> 00:07:33,103
+Divide by time, and the power
+equals the torque times ω.
+
+131
+00:07:33,153 --> 00:07:36,810
+Compare with force times distance
+and force times velocity.
+
+132
+00:07:36,860 --> 00:07:38,450
+When a lever is balanced,
+
+133
+00:07:38,500 --> 00:07:42,710
+the clockwise moments equal
+the anticlockwise moments.
+
+134
+00:07:42,760 --> 00:07:45,450
+That is the principle of
+moments, and it simply says
+
+135
+00:07:45,500 --> 00:07:48,270
+that the total torque is zero.
+
+136
+00:07:48,320 --> 00:07:53,090
+A couple is two equal and opposite
+forces on different lines.
+
+137
+00:07:53,140 --> 00:07:58,930
+The total force is zero, so the body
+doesn't move off, but it does turn.
+
+138
+00:07:58,980 --> 00:07:59,980
+And the screw.
+
+139
+00:07:59,600 --> 00:08:03,430
+In one turn your hand travels 2πr,
+
+140
+00:08:03,480 --> 00:08:06,250
+while the screw advances
+by one thread pitch, L.
+
+141
+00:08:06,300 --> 00:08:11,650
+If no energy is lost, the
+force gain is 2πr divided by L.
+
+142
+00:08:11,700 --> 00:08:16,260
+That is why a small hand can
+lift a car with a screw jack.
+
+143
+00:08:18,380 --> 00:08:19,790
+Section four.
+
+144
+00:08:19,840 --> 00:08:23,790
+Moment of inertia, and why it equals mr².
+
+145
+00:08:23,840 --> 00:08:26,290
+Mass resists acceleration.
+
+146
+00:08:26,340 --> 00:08:28,810
+Moment of inertia resists spinning up.
+
+147
+00:08:28,860 --> 00:08:33,870
+And unlike mass, it depends
+on where that mass is.
+
+148
+00:08:33,920 --> 00:08:36,090
+Here is the derivation from your lecture.
+
+149
+00:08:36,140 --> 00:08:39,870
+Take one small mass on
+a circle of radius r,
+
+150
+00:08:39,920 --> 00:08:42,870
+pushed along the circle by a force F.
+
+151
+00:08:42,920 --> 00:08:45,910
+Newton's second law: F = ma.
+
+152
+00:08:45,960 --> 00:08:51,210
+Multiply both sides by r
+to get the torque: τ = Fr,
+
+153
+00:08:51,260 --> 00:08:52,930
+that is, mar.
+
+154
+00:08:52,980 --> 00:08:55,630
+Now use a = rα.
+
+155
+00:08:55,680 --> 00:08:58,830
+So τ = mr²α.
+
+156
+00:08:58,880 --> 00:09:03,930
+Compare with τ = Iα, and
+you can see that I = mr².
+
+157
+00:09:03,980 --> 00:09:06,390
+For many masses, you just add them up:
+
+158
+00:09:06,440 --> 00:09:09,750
+I = Σ mr² over all the parts.
+
+159
+00:09:09,800 --> 00:09:11,870
+Here is what the r squared means.
+
+160
+00:09:11,920 --> 00:09:17,050
+One factor of r appears because a force
+far from the axis gives more torque.
+
+161
+00:09:17,100 --> 00:09:18,130
+The second appears because
+
+162
+00:09:18,180 --> 00:09:22,210
+a mass far from the axis has
+to move faster at the same ω.
+
+163
+00:09:22,260 --> 00:09:26,850
+Double the distance, and the moment
+of inertia goes up four times.
+
+164
+00:09:26,900 --> 00:09:29,890
+On the board, two masses
+sit on a light rod.
+
+165
+00:09:29,940 --> 00:09:34,230
+Press the button to apply the
+same torque for three seconds.
+
+166
+00:09:34,280 --> 00:09:37,710
+Then slide the masses
+outwards and try again.
+
+167
+00:09:37,760 --> 00:09:42,630
+The rod spins up much more slowly, even
+though the mass hasn't changed at all.
+
+168
+00:09:42,680 --> 00:09:45,050
+You need to know the standard results.
+
+169
+00:09:45,100 --> 00:09:47,450
+Hoop: MR².
+
+170
+00:09:47,500 --> 00:09:51,030
+Disc or solid cylinder: ½MR².
+
+171
+00:09:51,080 --> 00:09:53,890
+Solid sphere: 2/5 MR².
+
+172
+00:09:53,940 --> 00:09:58,650
+Rod about its centre: 1/12 ML².
+
+173
+00:09:58,700 --> 00:10:02,850
+And rod about its end: 1/3 ML².
+
+174
+00:10:02,900 --> 00:10:05,370
+The last pair shows the trap.
+
+175
+00:10:05,420 --> 00:10:08,550
+Moment of inertia belongs
+to an axis, not to a body.
+
+176
+00:10:08,600 --> 00:10:12,670
+The same rod has a different
+moment of inertia depending on
+
+177
+00:10:12,720 --> 00:10:14,530
+what it is spun around.
+
+178
+00:10:14,580 --> 00:10:17,450
+The figure-skater
+problem uses all of this.
+
+179
+00:10:17,500 --> 00:10:19,190
+With her arms tucked in, she is
+
+180
+00:10:19,240 --> 00:10:22,350
+a cylinder with a moment
+of inertia of about 0.36.
+
+181
+00:10:22,400 --> 00:10:28,410
+With her arms out, the arms are
+rods spinning about their ends,
+
+182
+00:10:28,460 --> 00:10:32,950
+and the moment of inertia
+jumps to about 2.34.
+
+183
+00:10:33,000 --> 00:10:35,950
+Only 15 kg moved outwards,
+
+184
+00:10:36,000 --> 00:10:39,660
+yet the moment of inertia
+grew more than six times.
+
+185
+00:10:42,860 --> 00:10:44,250
+Section five.
+
+186
+00:10:44,300 --> 00:10:48,043
+Rotational kinetic energy and rolling.
+
+187
+00:10:48,093 --> 00:10:51,970
+A spinning body stores energy
+even if it isn't going anywhere.
+
+188
+00:10:52,020 --> 00:10:54,230
+Here is where the formula comes from.
+
+189
+00:10:54,280 --> 00:10:58,470
+Spin a body up from rest
+with a constant torque.
+
+190
+00:10:58,520 --> 00:11:02,350
+The work done is τΔφ.
+
+191
+00:11:02,400 --> 00:11:07,650
+From the constant-acceleration
+equations for rotation, ω² = 2αΔφ,
+
+192
+00:11:07,700 --> 00:11:10,350
+and α = τ/I.
+
+193
+00:11:10,400 --> 00:11:15,190
+Rearranging gives τΔφ = ½Iω².
+
+194
+00:11:15,240 --> 00:11:19,330
+So the work turns into
+rotational kinetic energy:
+
+195
+00:11:19,380 --> 00:11:21,070
+½Iω².
+
+196
+00:11:21,120 --> 00:11:25,090
+A rolling body has both
+kinds of kinetic energy.
+
+197
+00:11:25,140 --> 00:11:30,790
+½mv² for moving forward
+and ½Iω² for spinning.
+
+198
+00:11:30,840 --> 00:11:36,170
+Its total energy is potential plus
+translational plus rotational.
+
+199
+00:11:36,220 --> 00:11:38,450
+Now a ball rolling down a slope.
+
+200
+00:11:38,500 --> 00:11:42,790
+Rolling without slipping means v = rω,
+
+201
+00:11:42,840 --> 00:11:47,710
+and static friction does no
+work, so energy is conserved.
+
+202
+00:11:47,760 --> 00:11:53,430
+Write the moment of inertia as kmr²,
+where k depends only on the shape.
+
+203
+00:11:53,480 --> 00:11:59,290
+Then mgh = ½mv² + ½kmv².
+
+204
+00:11:59,340 --> 00:12:05,030
+The mass cancels, the radius cancels,
+
+205
+00:12:05,080 --> 00:12:06,950
+and v = √(2gh / (1 + k)).
+
+206
+00:12:07,000 --> 00:12:09,210
+So only the shape matters.
+
+207
+00:12:09,260 --> 00:12:11,330
+For a sphere, k = 2/5.
+
+208
+00:12:11,380 --> 00:12:12,890
+For a disc, a half.
+
+209
+00:12:12,940 --> 00:12:14,590
+For a hoop, one.
+
+210
+00:12:14,640 --> 00:12:17,890
+And for a block sliding
+without friction, k = 0,
+
+211
+00:12:17,940 --> 00:12:19,670
+because it doesn't rotate at all.
+
+212
+00:12:19,720 --> 00:12:22,490
+On the board, press the race button.
+
+213
+00:12:22,540 --> 00:12:27,850
+The block arrives first, then the sphere,
+then the disc, and the hoop comes last.
+
+214
+00:12:27,900 --> 00:12:29,870
+All of the hoop's mass is on its rim,
+
+215
+00:12:29,920 --> 00:12:34,830
+so more of its energy goes into
+spinning and less into moving forward.
+
+216
+00:12:34,880 --> 00:12:39,250
+Here is a limiting case worth
+saying out loud in a presentation.
+
+217
+00:12:39,300 --> 00:12:43,910
+If k goes to zero, v becomes √(2gh).
+
+218
+00:12:43,960 --> 00:12:47,270
+That is exactly free fall
+from the same height.
+
+219
+00:12:47,320 --> 00:12:49,730
+Try the rolling-ball problem:
+
+220
+00:12:49,780 --> 00:12:54,810
+3 m down a 30° slope, so h = 1.5 m.
+
+221
+00:12:54,860 --> 00:12:58,930
+You should get about 4.6 m/s,
+
+222
+00:12:58,980 --> 00:13:02,530
+compared with 5.4 m/s when sliding.
+
+223
+00:13:02,580 --> 00:13:05,780
+2/7 of the energy went into rotation.
+
+224
+00:13:09,060 --> 00:13:10,130
+Section six.
+
+225
+00:13:10,180 --> 00:13:12,930
+Angular momentum and its conservation.
+
+226
+00:13:12,980 --> 00:13:15,170
+Remember how we defined momentum.
+
+227
+00:13:15,220 --> 00:13:18,063
+Force equals ma, that is, m
+times the change in velocity,
+
+228
+00:13:18,113 --> 00:13:19,113
+divided by time.
+
+229
+00:13:18,380 --> 00:13:26,550
+That is the rate of change of
+mv, so we call mv momentum.
+
+230
+00:13:26,600 --> 00:13:29,030
+Let's do the same for rotation.
+
+231
+00:13:29,080 --> 00:13:34,278
+Torque equals Iα, that is,
+I times the change in ω,
+
+232
+00:13:34,328 --> 00:13:35,328
+divided by time.
+
+233
+00:13:35,292 --> 00:13:36,850
+That is the rate of change of Iω.
+
+234
+00:13:36,900 --> 00:13:42,230
+So we define angular momentum L as Iω.
+
+235
+00:13:42,280 --> 00:13:46,030
+For a single point mass, L = mvr.
+
+236
+00:13:46,080 --> 00:13:47,990
+And now the main law.
+
+237
+00:13:48,040 --> 00:13:53,030
+If no external torque acts, the
+angular momentum cannot change.
+
+238
+00:13:53,080 --> 00:13:57,310
+So I₁ω₁ = I₂ω₂.
+
+239
+00:13:57,360 --> 00:14:01,430
+Angular momentum is a vector
+pointing along the axis of rotation.
+
+240
+00:14:01,480 --> 00:14:05,930
+Use the right-hand rule: curl your
+fingers in the direction of motion,
+
+241
+00:14:05,980 --> 00:14:08,750
+and your thumb points along L.
+
+242
+00:14:08,800 --> 00:14:12,410
+Units: kg·m²/s.
+
+243
+00:14:12,460 --> 00:14:16,790
+On the board, a student sits on a
+swivel chair holding two dumbbells.
+
+244
+00:14:16,840 --> 00:14:18,550
+Pull the dumbbells in.
+
+245
+00:14:18,600 --> 00:14:22,170
+The moment of inertia drops,
+and the chair spins faster,
+
+246
+00:14:22,220 --> 00:14:25,070
+so that Iω stays exactly the same.
+
+247
+00:14:25,120 --> 00:14:27,470
+But look at the kinetic energy.
+
+248
+00:14:27,520 --> 00:14:28,550
+It goes up.
+
+249
+00:14:28,600 --> 00:14:31,890
+How is that possible if
+angular momentum is conserved?
+
+250
+00:14:31,940 --> 00:14:35,270
+The answer is that the
+student's arms do work.
+
+251
+00:14:35,320 --> 00:14:38,950
+Each dumbbell needs a force towards
+the centre to move in a circle,
+
+252
+00:14:39,000 --> 00:14:43,330
+and when the arms pull inwards,
+that force points along the motion.
+
+253
+00:14:43,380 --> 00:14:48,330
+So it does positive work, and the
+energy comes from the muscles.
+
+254
+00:14:48,380 --> 00:14:53,310
+But the force points straight at
+the axis, so it creates no torque.
+
+255
+00:14:53,360 --> 00:14:56,690
+The energy changes; the
+angular momentum doesn't.
+
+256
+00:14:56,740 --> 00:14:57,770
+The trap here is
+
+257
+00:14:57,820 --> 00:15:03,490
+to write I₁ω₁² = I₂ω₂².
+
+258
+00:15:03,540 --> 00:15:08,230
+That would be conservation of
+kinetic energy, and it is wrong.
+
+259
+00:15:08,280 --> 00:15:12,890
+The white-dwarf problem uses
+the same law on a cosmic scale.
+
+260
+00:15:12,940 --> 00:15:16,570
+If the Sun shrank to 1% of its radius,
+
+261
+00:15:16,620 --> 00:15:20,270
+its moment of inertia would
+fall by a factor of 10,000.
+
+262
+00:15:20,320 --> 00:15:21,320
+So
+
+263
+00:15:20,780 --> 00:15:26,660
+its rotation period would drop from 25
+days to about three and a half minutes.
+
+264
+00:15:27,152 --> 00:15:29,244
+Section seven.
+
+265
+00:15:29,736 --> 00:15:31,828
+The exam checklist.
+
+266
+00:15:32,320 --> 00:15:37,080
+For any rotation problem,
+go through 5 steps.
+
+267
+00:15:37,130 --> 00:15:38,130
+One.
+
+268
+00:15:37,900 --> 00:15:42,030
+Name the axis and draw the forces
+with their lines of action.
+
+269
+00:15:42,080 --> 00:15:43,080
+Two.
+
+270
+00:15:43,020 --> 00:15:44,450
+Choose the principle.
+
+271
+00:15:44,500 --> 00:15:47,850
+Total torque equals 0 for equilibrium.
+
+272
+00:15:47,900 --> 00:15:50,970
+τ = Iα for spinning up.
+
+273
+00:15:51,020 --> 00:15:55,410
+Energy with ½Iω² for heights and speeds.
+
+274
+00:15:55,460 --> 00:15:59,650
+Or conservation of angular momentum
+when there is no external torque
+
+275
+00:15:59,700 --> 00:16:01,470
+and the body changes shape.
+
+276
+00:16:01,520 --> 00:16:02,530
+Three.
+
+277
+00:16:02,580 --> 00:16:03,750
+Convert the units.
+
+278
+00:16:03,800 --> 00:16:09,030
+Revolutions per minute to radians
+per second, centimetres to metres.
+
+279
+00:16:09,080 --> 00:16:10,080
+Four.
+
+280
+00:16:10,060 --> 00:16:12,070
+Check a limiting case.
+
+281
+00:16:12,120 --> 00:16:15,240
+Zero angle gives zero torque.
+
+282
+00:16:15,290 --> 00:16:18,650
+A zero shape factor gives free fall.
+
+283
+00:16:18,700 --> 00:16:22,170
+Zero radius gives zero moment of inertia.
+
+284
+00:16:22,220 --> 00:16:23,220
+Five.
+
+285
+00:16:23,180 --> 00:16:25,650
+Say what the answer means.
+
+286
+00:16:25,700 --> 00:16:27,450
+The mass cancelled.
+
+287
+00:16:27,500 --> 00:16:29,910
+Most of the energy went into rotation.
+
+288
+00:16:29,960 --> 00:16:35,230
+The orbital angular momentum is 4
+million times the spin angular momentum.
+
+289
+00:16:35,280 --> 00:16:38,550
+Follow these 5 steps, and
+you're not just calculating.
+
+290
+00:16:38,600 --> 00:16:40,590
+You're doing physics.
+
+291
+00:16:40,640 --> 00:16:42,540
+Good luck in your exam!
