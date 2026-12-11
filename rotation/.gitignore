@@ -10,3 +10,4 @@ audio/*.wav
 output/chunks/
 output/sheets/
 output/range.json
+youtube/__pycache__/

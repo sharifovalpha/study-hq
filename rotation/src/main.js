@@ -18,6 +18,8 @@ canvas.width = VIDEO.width; canvas.height = VIDEO.height;
 document.body.appendChild(canvas);
 const ctx = canvas.getContext('2d');
 await loadAssets();
+const params = new URLSearchParams(location.search);
+if (params.has('cover')) { const { drawCover } = await import('./cover.js'); drawCover(ctx); window.__cover = canvas.toDataURL('image/png'); }
 const SEC = await init();
 const [from, to] = SEC.range;
 
