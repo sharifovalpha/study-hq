@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useStore } from "../store/StoreContext";
+import { activeSubjects } from "../lib/subjects";
 
 export function PageHead({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
@@ -37,7 +38,7 @@ export function ProgressBar({ value, color }: { value: number; color?: string })
   );
 }
 
-/** A dropdown of all subjects, grouped by track. */
+/** A dropdown of the subjects still in progress, grouped by track (completed ones are hidden). */
 export function SubjectSelect({
   value,
   onChange,
@@ -53,9 +54,9 @@ export function SubjectSelect({
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}>
       {allowNone && <option value="">{noneLabel}</option>}
-      {data.tracks.map((track) => (
+      {data.tracks.filter((track) => activeSubjects(data).some((s) => s.trackId === track.id)).map((track) => (
         <optgroup key={track.id} label={track.name}>
-          {data.subjects
+          {activeSubjects(data)
             .filter((s) => s.trackId === track.id)
             .map((s) => (
               <option key={s.id} value={s.id}>

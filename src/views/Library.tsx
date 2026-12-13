@@ -3,6 +3,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useStore } from "../store/StoreContext";
+import { activeSubjects } from "../lib/subjects";
 import { PageHead, Panel, SubjectSelect } from "../components/ui";
 import TopicCombobox from "../components/TopicCombobox";
 import { resolveTopic, topicName } from "../lib/topics";
@@ -148,7 +149,7 @@ function MaterialCard({ m, onOpen, onDelete }: { m: Material; onOpen: () => void
 function AddMaterial({ onDone }: { onDone: () => void }) {
   const { data, update, backend } = useStore();
   const [kind, setKind] = useState<"link" | "file">("link");
-  const [subjectId, setSubjectId] = useState(data.subjects[0]?.id ?? "");
+  const [subjectId, setSubjectId] = useState(activeSubjects(data)[0]?.id ?? "");
   // What you typed in the Topic box; becomes a topic (new or existing) when you click Add.
   const [topicText, setTopicText] = useState("");
   const [title, setTitle] = useState("");

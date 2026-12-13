@@ -5,6 +5,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useStore } from "../store/StoreContext";
+import { activeSubjects } from "../lib/subjects";
 import { PageHead, Panel, SubjectSelect } from "../components/ui";
 import TopicCombobox from "../components/TopicCombobox";
 import TimerPanel from "../components/TimerPanel";
@@ -36,7 +37,7 @@ export default function Log() {
 
 function Sessions() {
   const { data, update } = useStore();
-  const [subjectId, setSubjectId] = useState(data.subjects[0]?.id ?? "");
+  const [subjectId, setSubjectId] = useState(activeSubjects(data)[0]?.id ?? "");
   // What you typed in the Topic box. Turned into a topic (new or existing) when you save.
   const [topicText, setTopicText] = useState("");
   const [date, setDate] = useState(today());

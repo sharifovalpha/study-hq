@@ -13,6 +13,8 @@ export interface Track {
   color: string;
   /** How much this track counts toward your Overall rating (relative). */
   weight: number;
+  /** Set when you mark the whole track as completed (YYYY-MM-DD). History is kept. */
+  completedAt?: string;
 }
 
 /** A subject inside a track, e.g. "Calculus" inside "University". */
@@ -22,6 +24,11 @@ export interface Subject {
   name: string;
   /** Hours per week you intend to spend. Used for the Consistency score. */
   weeklyTargetHours: number;
+  /**
+   * Set when you mark the subject as completed (YYYY-MM-DD). Its sessions,
+   * tests and mastery are kept; from this day it no longer counts against you.
+   */
+  completedAt?: string;
 }
 
 /** One mastery rating of a topic. */

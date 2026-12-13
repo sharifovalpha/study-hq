@@ -7,6 +7,7 @@ import { PageHead, Panel, ProgressBar, SubjectSelect } from "../components/ui";
 import { addDays, daysBetween, niceDate, today } from "../lib/dates";
 import { availableHours, goalPace, goalProgress, subjectColor, subjectName } from "../lib/stats";
 import { uid } from "../lib/id";
+import { weeklyTargetOn } from "../lib/subjects";
 import type { GoalMetric } from "../types";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -27,7 +28,8 @@ export default function Plan() {
 function Availability() {
   const { data, update } = useStore();
   const week = data.settings.availability.reduce((a, b) => a + b, 0);
-  const targets = data.subjects.reduce((a, s) => a + s.weeklyTargetHours, 0);
+  // Only subjects still in progress have a weekly target.
+  const targets = weeklyTargetOn(data, today());
   return (
     <Panel title="Weekly free study hours">
       <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8 }}>

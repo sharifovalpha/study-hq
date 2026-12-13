@@ -8,6 +8,7 @@ import { today } from "../lib/dates";
 import { createDefaultData } from "../lib/defaults";
 import type { AppData } from "../types";
 import { supabase } from "../lib/supabase";
+import { subjectHasData } from "../lib/subjects";
 import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
 import { PEOPLE, personName, type PersonId } from "../lib/rivals";
 import {
@@ -55,8 +56,11 @@ export default function Settings() {
         <Panel title="Tracks" action={
           <button className="btn small" onClick={() => update((d) => { d.tracks.push({ id: uid(), name: "New track", color: "#f472b6", weight: 1 }); })}>+ Track</button>
         }>
-          <p className="small muted" style={{ marginTop: 0 }}>Weight = how much a track counts toward your Overall rating.</p>
-          {data.tracks.map((t) => (
+          <p className="small muted" style={{ marginTop: 0 }}>
+            Weight = how much a track counts toward your Overall rating. When a track is finished, mark it
+            completed: everything you logged stays, it just stops counting from that day.
+          </p>
+          {data.tracks.filter((t) => !t.completedAt).map((t) => (
             <div key={t.id} className="list-item">
               <input type="color" value={t.color} onChange={(e) => update((d) => { d.tracks.find((x) => x.id === t.id)!.color = e.target.value; })}
                 style={{ width: 36, height: 32, padding: 2 }} />
@@ -65,22 +69,51 @@ export default function Settings() {
                 <input type="number" min={0} max={10} value={t.weight} style={{ width: 64 }}
                   onChange={(e) => update((d) => { d.tracks.find((x) => x.id === t.id)!.weight = Number(e.target.value); })} />
               </label>
-              <button className="btn ghost small danger" onClick={() => {
-                if (data.subjects.some((s) => s.trackId === t.id)) return alert("Move or delete this track's subjects first.");
-                update((d) => { d.tracks = d.tracks.filter((x) => x.id !== t.id); });
-              }}>✕</button>
+              <button className="btn small" title="Finished? Keep its history, stop counting it" onClick={() => {
+                if (!confirm(`Mark the track "${t.name}" as completed?\n\nAll its hours, tests, mastery and past cards stay. From today its subjects no longer count toward your targets and won't appear in the forms. You can reopen it any time.`)) return;
+                update((d) => { d.tracks.find((x) => x.id === t.id)!.completedAt = today(); });
+              }}>✓ Complete</button>
+              {/* Delete only for an empty track, so history can never be lost by accident. */}
+              {!data.subjects.some((s) => s.trackId === t.id) && (
+                <button className="btn ghost small danger" aria-label={`Delete ${t.name}`} onClick={() => {
+                  if (confirm(`Delete the empty track "${t.name}"?`)) update((d) => { d.tracks = d.tracks.filter((x) => x.id !== t.id); });
+                }}>✕</button>
+              )}
             </div>
           ))}
+          {data.tracks.some((t) => t.completedAt) && (
+            <div style={{ marginTop: 12 }}>
+              <div className="small muted" style={{ marginBottom: 4 }}>Completed (history kept)</div>
+              {data.tracks.filter((t) => t.completedAt).map((t) => (
+                <div key={t.id} className="row muted" style={{ marginBottom: 4 }}>
+                  <span className="dot" style={{ background: t.color }} />
+                  <span className="grow">{t.name} <span className="pill good">✓ {t.completedAt}</span></span>
+                  <button className="btn small" onClick={() => update((d) => { delete d.tracks.find((x) => x.id === t.id)!.completedAt; })}>Reopen</button>
+                </div>
+              ))}
+            </div>
+          )}
         </Panel>
 
         <Panel title="Subjects & topics">
-          {data.tracks.map((track) => (
+          {data.tracks.filter((track) => !track.completedAt).map((track) => (
             <div key={track.id} style={{ marginBottom: 18 }}>
               <div className="row between" style={{ marginBottom: 6 }}>
                 <div className="row" style={{ gap: 8 }}><span className="dot" style={{ background: track.color }} /><h3>{track.name}</h3></div>
                 <button className="btn small" onClick={() => update((d) => { d.subjects.push({ id: uid(), trackId: track.id, name: "New subject", weeklyTargetHours: 2 }); })}>+ Subject</button>
               </div>
-              {data.subjects.filter((s) => s.trackId === track.id).map((s) => <SubjectEditor key={s.id} id={s.id} />)}
+              {data.subjects.filter((s) => s.trackId === track.id && !s.completedAt).map((s) => <SubjectEditor key={s.id} id={s.id} />)}
+              {data.subjects.some((s) => s.trackId === track.id && s.completedAt) && (
+                <div style={{ paddingTop: 8 }}>
+                  <div className="small muted" style={{ marginBottom: 4 }}>Completed (history kept)</div>
+                  {data.subjects.filter((s) => s.trackId === track.id && s.completedAt).map((s) => (
+                    <div key={s.id} className="row muted" style={{ marginBottom: 4 }}>
+                      <span className="grow">{s.name} <span className="pill good">✓ {s.completedAt}</span></span>
+                      <button className="btn small" onClick={() => update((d) => { delete d.subjects.find((x) => x.id === s.id)!.completedAt; })}>Reopen</button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </Panel>
@@ -133,19 +166,22 @@ function SubjectEditor({ id }: { id: string }) {
           <input type="number" min={0} step={0.5} value={s.weeklyTargetHours} style={{ width: 64 }}
             onChange={(e) => edit((x) => { x.weeklyTargetHours = Number(e.target.value); })} />
         </label>
-        <button className="btn ghost small danger" onClick={() => {
-          const used = data.sessions.some((x) => x.subjectId === id) || data.tests.some((x) => x.subjectId === id) || data.materials.some((x) => x.subjectId === id);
-          if (!confirm(used ? `"${s.name}" has logged sessions, tests or materials. Delete it and all of them?` : `Delete "${s.name}"?`)) return;
-          update((d) => {
-            d.subjects = d.subjects.filter((x) => x.id !== id);
-            d.topics = d.topics.filter((x) => x.subjectId !== id);
-            d.sessions = d.sessions.filter((x) => x.subjectId !== id);
-            d.tests = d.tests.filter((x) => x.subjectId !== id);
-            d.materials = d.materials.filter((x) => x.subjectId !== id);
-            d.deadlines.forEach((x) => { if (x.subjectId === id) delete x.subjectId; });
-            d.goals.forEach((x) => { if (x.subjectId === id) delete x.subjectId; });
-          });
-        }}>✕</button>
+        <button className="btn small" title="Finished? Keep its history, stop counting it" onClick={() => {
+          if (!confirm(`Mark "${s.name}" as completed?\n\nIts hours, tests, mastery and past cards stay. From today it no longer counts toward your targets and won't appear in the forms. You can reopen it any time.`)) return;
+          edit((x) => { x.completedAt = today(); });
+        }}>✓ Complete</button>
+        {/* Delete only when nothing has been logged, so no history can be lost. */}
+        {!subjectHasData(data, id) && (
+          <button className="btn ghost small danger" aria-label={`Delete ${s.name}`} onClick={() => {
+            if (!confirm(`Delete "${s.name}"? Nothing has been logged for it yet.`)) return;
+            update((d) => {
+              d.subjects = d.subjects.filter((x) => x.id !== id);
+              d.topics = d.topics.filter((x) => x.subjectId !== id);
+              d.deadlines.forEach((x) => { if (x.subjectId === id) delete x.subjectId; });
+              d.goals.forEach((x) => { if (x.subjectId === id) delete x.subjectId; });
+            });
+          }}>✕</button>
+        )}
       </div>
       {open && <TopicManager subjectId={id} />}
     </div>

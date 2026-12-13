@@ -20,7 +20,8 @@
 // ---------------------------------------------------------------------------
 
 import type { AppData, Subject, TestResult, Topic } from "../types";
-import { daysBetween, monthEnd, monthStart, today } from "./dates";
+import { monthEnd, monthStart, today } from "./dates";
+import { completionDate, expectedDays } from "./subjects";
 import { masteryOn, testPercent, weightedTestAverage } from "./sessions";
 import { goalScore } from "./stats";
 
@@ -116,15 +117,18 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
   // penalised for days that have not happened yet.
   const to = monthEnd(month) < now ? monthEnd(month) : now;
   const inMonth = (d: string) => d >= from && d <= to;
-  // Consistency only expects study from the day you started using the app,
-  // so you are not punished for days before that. (Results, mastery and
-  // deadlines you log for earlier dates still count normally.)
-  const expectFrom = from > data.settings.startDate ? from : data.settings.startDate;
-  // Today is not over yet: its study counts as soon as you log it, but today
-  // is only *expected* once it has finished.
-  const expectedDays = daysBetween(expectFrom, to) + (to === now ? 0 : 1);
+  // Subjects completed before this month don't appear on its card at all;
+  // a subject completed during the month counts up to its completion day.
+  // (Their sessions and tests are never deleted – earlier cards keep them.)
+  const subjectsThisMonth = data.subjects.filter((s) => {
+    const done = completionDate(data, s);
+    return !done || done > from;
+  });
 
-  const subjectScores: SubjectScore[] = data.subjects.map((subject) => {
+  const subjectScores: SubjectScore[] = subjectsThisMonth.map((subject) => {
+    // Consistency only expects study from the day you started using the app,
+    // until the subject was completed, and today only once it's over.
+    const expected = expectedDays(data, subject, from, to, now);
     const tests = data.tests.filter((t) => t.subjectId === subject.id && inMonth(t.date));
     const sessions = data.sessions.filter((s) => s.subjectId === subject.id && inMonth(s.date));
     // Archived topics are left out of mastery (their test results still count for the subject).
@@ -141,7 +145,7 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     const rated = topics.some((t) => t.masteryLog.some((e) => e.date <= to));
     const mastery = !rated ? null : (masteries.reduce((a, b) => a + b, 0) / topics.length) * 20;
 
-    const targetHours = (subject.weeklyTargetHours * Math.max(0, expectedDays)) / 7;
+    const targetHours = (subject.weeklyTargetHours * Math.max(0, expected)) / 7;
     let consistency: number | null;
     if (subject.weeklyTargetHours <= 0) consistency = null;
     else if (targetHours <= 0) consistency = hours > 0 ? 100 : null; // first day: nothing expected yet
@@ -179,7 +183,8 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     return { subject, rating, parts, hours, topics: topicScores };
   });
 
-  const tracks: TrackScore[] = data.tracks.map((track) => {
+  // Only tracks that still had a subject in progress this month appear.
+  const tracks: TrackScore[] = data.tracks.filter((track) => subjectScores.some((s) => s.subject.trackId === track.id)).map((track) => {
     const subjects = subjectScores.filter((s) => s.subject.trackId === track.id);
     const rating = toRating(
       weightedAverage(subjects.map((s) => ({ value: s.rating, weight: Math.max(0.5, s.subject.weeklyTargetHours) })))

@@ -6,6 +6,7 @@ import { useStore } from "../store/StoreContext";
 import { PageHead, Panel, ProgressBar } from "../components/ui";
 import { addDays, monthEnd, monthKey, monthStart, niceDate, today } from "../lib/dates";
 import { formatHours, hoursBetween, streak, weeklyHoursByTrack } from "../lib/stats";
+import { expectedDays, isActiveOn } from "../lib/subjects";
 
 const tooltipStyle = { background: "#131c31", border: "1px solid #26324d", borderRadius: 10 };
 
@@ -31,10 +32,15 @@ export default function Stats() {
   const LINE_COLORS = ["#38bdf8", "#f472b6", "#facc15", "#34d399", "#a78bfa", "#fb923c", "#f87171", "#2dd4bf"];
   const lineColor = (subjectId: string) => LINE_COLORS[Math.max(0, testSubjects.findIndex((s) => s.id === subjectId)) % LINE_COLORS.length];
 
-  // Hours per subject this month vs target.
-  const daysSoFar = Number(today().slice(8, 10));
+  // Hours per subject this month vs target. The target only counts the days
+  // the subject was in progress (completed subjects stop counting).
   const bySubject = data.subjects
-    .map((s) => ({ s, hours: hoursBetween(data, monthStart(m), today(), s.id), target: (s.weeklyTargetHours * daysSoFar) / 7 }))
+    .map((s) => ({
+      s,
+      hours: hoursBetween(data, monthStart(m), today(), s.id),
+      target: (s.weeklyTargetHours * expectedDays(data, s, monthStart(m), today())) / 7,
+      completed: !isActiveOn(data, s)
+    }))
     .filter((x) => x.target > 0 || x.hours > 0);
 
   return (
@@ -65,9 +71,9 @@ export default function Stats() {
 
         <div className="grid two">
           <Panel title="This month vs target">
-            {bySubject.map(({ s, hours, target }) => (
+            {bySubject.map(({ s, hours, target, completed }) => (
               <div key={s.id} style={{ marginBottom: 10 }}>
-                <div className="row between small"><span>{s.name}</span><span className="muted">{formatHours(hours)} / {formatHours(target)}</span></div>
+                <div className="row between small"><span>{s.name}{completed && <span className="pill good" style={{ marginLeft: 6 }}>✓ completed</span>}</span><span className="muted">{formatHours(hours)} / {formatHours(target)}</span></div>
                 <ProgressBar value={target ? hours / target : 1} color={colorOf(s.id)} />
               </div>
             ))}

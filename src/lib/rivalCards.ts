@@ -15,9 +15,10 @@
 // ---------------------------------------------------------------------------
 
 import type { AppData } from "../types";
-import { addDays, daysBetween, monthEnd, monthStart, today, weekdayIndex } from "./dates";
+import { addDays, monthEnd, monthStart, today, weekdayIndex } from "./dates";
 import { PARTS, V2_FROM_MONTH, toRating, weightedAverage, weightsFor, type Part, type Parts } from "./scoring";
 import { dayProgress, rand, rivalHistory, type RivalId } from "./rivals";
+import { weeklyTargetOn } from "./subjects";
 
 export interface RivalCard {
   overall: number | null;
@@ -60,12 +61,20 @@ export function scoreRivalMonth(
     }
   }
 
-  // CON – real, measured exactly like yours (today only counts once it's over).
-  const expectedDays = daysBetween(expectFrom, to) + (to === now ? 0 : 1);
-  const weeklyTarget = data.subjects.reduce((s, x) => s + x.weeklyTargetHours, 0);
-  const targetHours = (weeklyTarget * Math.max(0, expectedDays)) / 7;
+  // CON – real, measured exactly like yours: your weekly targets of the
+  // subjects in progress on each day (completed subjects stop counting),
+  // and today only once it's over.
+  let targetHours = 0;
+  let anyTarget = false;
+  for (let d = expectFrom; d <= to; d = addDays(d, 1)) {
+    if (d === now) continue;
+    const weekly = weeklyTargetOn(data, d);
+    if (weekly > 0) anyTarget = true;
+    targetHours += weekly / 7;
+  }
+  if (weeklyTargetOn(data, to) > 0) anyTarget = true;
   const consistency =
-    weeklyTarget <= 0 ? null : targetHours <= 0 ? (hours > 0 ? 100 : null) : Math.min(1, hours / targetHours) * 100;
+    !anyTarget ? null : targetHours <= 0 ? (hours > 0 ? 100 : null) : Math.min(1, hours / targetHours) * 100;
 
   // How hard they worked: share of your free hours on finished days (capped).
   const effort = freeHours > 0 ? Math.min(1.4, finishedHours / freeHours) : null;
