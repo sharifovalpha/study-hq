@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Icon } from "./components/ui";
 import TalkPopup from "./components/TalkPopup";
 import TimerBadge from "./components/TimerBadge";
+import { ensureDailyAiTalk } from "./lib/ai";
+import { today } from "./lib/dates";
 import { useStore } from "./store/StoreContext";
 import Home from "./views/Home";
 import Library from "./views/Library";
@@ -33,7 +35,17 @@ function readHash(): PageId {
 
 export default function App() {
   const [page, setPage] = useState<PageId>(readHash);
-  const { status, backend } = useStore();
+  const { status, backend, data, update } = useStore();
+
+  // Once a day, AI rivals write their own trash-talk lines (one request for all
+  // that are missing one). It waits until you've stopped changing things for a
+  // few seconds, so switching AI on and typing a persona doesn't fire early.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      ensureDailyAiTalk(data, (lines) => update((d) => { d.aiTalk = { date: today(), lines: { ...(d.aiTalk?.date === today() ? d.aiTalk.lines : {}), ...lines } }; }));
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [data, update]);
 
   useEffect(() => {
     const onHash = () => setPage(readHash());

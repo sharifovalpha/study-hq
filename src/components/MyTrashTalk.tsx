@@ -10,6 +10,7 @@ import { useStore } from "../store/StoreContext";
 import RivalAvatar from "./RivalAvatar";
 import { RIVAL_IDS, personColor, personName, type RivalId } from "../lib/rivals";
 import { comebacks } from "../lib/trashTalk";
+import { aiComeback, aiEnabled, failureText } from "../lib/ai";
 import { niceDate, today } from "../lib/dates";
 import { uid } from "../lib/id";
 import type { MyTalk } from "../types";
@@ -50,14 +51,19 @@ export default function MyTrashTalk() {
   const [target, setTarget] = useState<RivalId>("r1");
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [aiNotice, setAiNotice] = useState("");
 
-  const post = () => {
+  const post = async () => {
     const message = text.trim();
     if (!message) return;
+    // A brand-new message, or one now aimed at a different rival, gets a fresh reply.
+    const needsReply = !todays || todays.rivalId !== target;
     update((d) => {
       d.myTalk ??= [];
       const existing = d.myTalk.find((t) => t.date === today());
       if (existing) {
+        if (existing.rivalId !== target) delete existing.aiReply;
         existing.text = message; // editing today's message (the reply stays the same)
         existing.rivalId = target;
       } else {
@@ -66,6 +72,22 @@ export default function MyTrashTalk() {
     });
     setText("");
     setEditing(false);
+    setAiNotice("");
+
+    // With AI on for this rival, they answer what you actually wrote.
+    if (needsReply && aiEnabled(data, target)) {
+      setWaiting(true);
+      const result = await aiComeback(data, target, message);
+      setWaiting(false);
+      if (result.ok) {
+        update((d) => {
+          const t = (d.myTalk ?? []).find((x) => x.date === today());
+          if (t && t.rivalId === target) t.aiReply = result.text;
+        });
+      } else {
+        setAiNotice(`${failureText(result.reason)} (Showing a built-in comeback instead.)`);
+      }
+    }
   };
 
   const remove = () => {
@@ -113,7 +135,8 @@ export default function MyTrashTalk() {
         </div>
       ) : (
         <>
-          <Exchange talk={todays!} reply={replies.get(todays!.id)?.text} />
+          <Exchange talk={todays!} reply={waiting ? `${personName(data, todays!.rivalId)} is typing…` : todays!.aiReply ?? replies.get(todays!.id)?.text} />
+          {aiNotice && <div className="small" style={{ color: "var(--warn)" }}>{aiNotice}</div>}
           <div className="row small muted" style={{ justifyContent: "flex-end", gap: 6 }}>
             You can change this until midnight.
             <button className="btn ghost small" onClick={startEdit}>Edit</button>
@@ -139,7 +162,7 @@ export function MyTalkHistory() {
       {past.map((t) => (
         <div key={t.id}>
           <div className="small muted">{niceDate(t.date)}</div>
-          <Exchange talk={t} reply={replies.get(t.id)?.text} />
+          <Exchange talk={t} reply={t.aiReply ?? replies.get(t.id)?.text} />
         </div>
       ))}
     </div>

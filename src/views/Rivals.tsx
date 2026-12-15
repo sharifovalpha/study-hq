@@ -8,9 +8,11 @@ import { PageHead, Panel } from "../components/ui";
 import RivalAvatar, { initials, usePhotoUrls } from "../components/RivalAvatar";
 import MyTrashTalk, { MyTalkHistory } from "../components/MyTrashTalk";
 import {
-  PEOPLE, headToHead, personColor, personName, personStats, raceTable, type PersonId
+  PEOPLE, headToHead, personColor, personName, personStats, raceTable, type PersonId, type RivalId
 } from "../lib/rivals";
 import { dailyTalk } from "../lib/trashTalk";
+import { aiEnabled, aiLineFor } from "../lib/ai";
+import RivalChat from "../components/RivalChat";
 import { niceDate, today, weekdayIndex } from "../lib/dates";
 import { formatHours } from "../lib/stats";
 
@@ -54,6 +56,8 @@ export default function Rivals() {
   const grid = useMemo(() => raceTable(data, 14, now), [data, now]);
   const stats = useMemo(() => personStats(data, table), [data, table]);
   const talk = useMemo(() => dailyTalk(data), [data]);
+  const [chatWith, setChatWith] = useState<RivalId | null>(null);
+
 
   const last = table.dates.length - 1;
   const todayFree = data.settings.availability[weekdayIndex(today())];
@@ -143,8 +147,13 @@ export default function Rivals() {
               <RivalAvatar id={t.id} size={34} />
               <div className="bubble">
                 <b style={{ color: personColor(t.id) }}>{personName(data, t.id)}</b>
-                {t.text}
+                {/* AI-written line when AI is on for this rival, else the built-in one. */}
+                {aiLineFor(data, t.id) ?? t.text}
               </div>
+              {aiEnabled(data, t.id) && (
+                <button className="btn small" style={{ alignSelf: "center" }} onClick={() => setChatWith(t.id)}
+                  aria-label={`Chat with ${personName(data, t.id)}`}>💬</button>
+              )}
             </div>
           ))}
         </Panel>
@@ -313,6 +322,7 @@ export default function Rivals() {
           </div>
         </Panel>
       </div>
+      {chatWith && <RivalChat id={chatWith} onClose={() => setChatWith(null)} />}
     </>
   );
 }

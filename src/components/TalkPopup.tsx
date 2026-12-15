@@ -13,6 +13,7 @@ import { useStore } from "../store/StoreContext";
 import RivalAvatar from "./RivalAvatar";
 import { personColor, personName } from "../lib/rivals";
 import { dailyTalk, type Talk } from "../lib/trashTalk";
+import { aiLineFor } from "../lib/ai";
 
 const SHOW_FOR_MS = 8000;
 const AWAY_COUNTS_AS_NEW_OPEN_MS = 10 * 60 * 1000;
@@ -39,7 +40,9 @@ export default function TalkPopup({ onOpenRivals }: { onOpenRivals: () => void }
       // storage blocked: fine, just pick at random
     }
     const options = talks.length > 1 ? talks.filter((t) => t.id !== last) : talks;
-    const pick = options[Math.floor(Math.random() * options.length)];
+    const chosen = options[Math.floor(Math.random() * options.length)];
+    // Use the rival's AI-written line for today when there is one.
+    const pick = { ...chosen, text: aiLineFor(d, chosen.id) ?? chosen.text };
     try {
       sessionStorage.setItem(LAST_KEY, pick.id);
     } catch {

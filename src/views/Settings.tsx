@@ -10,7 +10,8 @@ import type { AppData } from "../types";
 import { supabase } from "../lib/supabase";
 import { subjectHasData } from "../lib/subjects";
 import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
-import { PEOPLE, personName, type PersonId } from "../lib/rivals";
+import { PEOPLE, RIVAL_IDS, personName, type PersonId, type RivalId } from "../lib/rivals";
+import { suggestedPersona } from "../lib/ai";
 import {
   activeTopics, archivedTopics, cleanTopicName, describeUsage, findTopic, removeTopic, renameTopic, resolveTopic, topicUsage
 } from "../lib/topics";
@@ -119,6 +120,8 @@ export default function Settings() {
         </Panel>
 
         <RivalPhotos />
+
+        <RivalPersonalities />
 
         <Panel title="Account">
           <div className="row between">
@@ -379,6 +382,64 @@ function RivalPhotos() {
           </div>
         ))}
       </div>
+    </Panel>
+  );
+}
+
+/**
+ * Rival personalities (AI): switch AI on per rival and describe their
+ * character. With AI on, that rival writes its own daily trash talk, answers
+ * your trash talk, and can chat with you. Replies come from Claude through
+ * your Supabase function, limited to a daily allowance.
+ */
+function RivalPersonalities() {
+  const { data, update } = useStore();
+  const setPersona = (id: RivalId, change: { ai?: boolean; description?: string }) =>
+    update((d) => {
+      const current = d.settings.personas?.[id] ?? { ai: false, description: "" };
+      d.settings.personas = { ...d.settings.personas, [id]: { ...current, ...change } };
+    });
+
+  return (
+    <Panel title="Rival personalities (AI)">
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Switch AI on for a rival and describe their character. They'll then write their own daily trash talk, answer your
+        trash talk, and chat with you (💬 on the Rivals page). Replies come from Claude: your messages and race stats
+        (never their levels) are sent to Anthropic to write them. Limited to a daily number of AI replies.
+      </p>
+      {RIVAL_IDS.map((id) => {
+        const p = data.settings.personas?.[id] ?? { ai: false, description: "" };
+        const suggestion = suggestedPersona(personName(data, id));
+        return (
+          <div key={id} className="persona-row">
+            <div className="row" style={{ gap: 10 }}>
+              <RivalAvatar id={id} size={34} />
+              <strong className="grow">{personName(data, id)}</strong>
+              <label className="row small" style={{ gap: 6, cursor: "pointer" }}>
+                <input type="checkbox" checked={p.ai} onChange={(e) => setPersona(id, { ai: e.target.checked })} />
+                AI persona
+              </label>
+            </div>
+            {p.ai && (
+              <>
+                <textarea
+                  rows={3}
+                  maxLength={1500}
+                  aria-label={`Personality of ${personName(data, id)}`}
+                  placeholder="Describe their character: how they talk, what they care about, how they'd tease you…"
+                  value={p.description}
+                  onChange={(e) => setPersona(id, { description: e.target.value })}
+                />
+                {suggestion && p.description !== suggestion && (
+                  <button className="btn small" onClick={() => setPersona(id, { description: suggestion })}>
+                    Use suggested personality for {personName(data, id)}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
     </Panel>
   );
 }

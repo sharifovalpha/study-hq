@@ -135,6 +135,11 @@ export interface Settings {
   raceName?: string;
   /** Show a rival's trash talk when you open the app. Missing = on. */
   popups?: boolean;
+  /**
+   * AI personas (Claude) per rival slot: whether AI is on for that rival, and
+   * the character description you wrote. Off unless you switch it on.
+   */
+  personas?: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", { ai: boolean; description: string }>>;
   /** The day you started using the app; rivals start racing from here. */
   startDate: string;
   availability: WeeklyAvailability;
@@ -161,6 +166,15 @@ export interface MyTalk {
   /** Which rival slot it's aimed at ("r1"–"r5"). */
   rivalId: "r1" | "r2" | "r3" | "r4" | "r5";
   text: string;
+  /** The rival's AI-written comeback (when AI is on for that rival). */
+  aiReply?: string;
+}
+
+/** One message in a chat with a rival. */
+export interface ChatMessage {
+  role: "user" | "assistant";
+  text: string;
+  date: string;
 }
 
 export interface AppData {
@@ -177,4 +191,8 @@ export interface AppData {
   tests: TestResult[];
   /** Your daily trash talk to rivals (missing in older data = none yet). */
   myTalk?: MyTalk[];
+  /** Today's AI-written trash talk lines (one request per day, kept so it isn't paid for twice). */
+  aiTalk?: { date: string; lines: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", string>> };
+  /** Your chats with each rival (the most recent messages are kept). */
+  aiChats?: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", ChatMessage[]>>;
 }
