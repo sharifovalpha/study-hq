@@ -1,0 +1,39 @@
+"""Turn a photo of handwritten notes into glowing ink on the dark video background.
+usage: ink.py in.jpg out.png rot [keep=x0,y0,x1,y1] [erase=x0,y0,x1,y1 ...] [grid]
+Boxes are fractions of the rotated image. Output is cropped to the keep box."""
+import sys, numpy as np
+from PIL import Image, ImageFilter, ImageDraw
+src, dst, rot = sys.argv[1], sys.argv[2], int(sys.argv[3])
+keep=None; erase=[]; grid=False
+for a in sys.argv[4:]:
+    if a.startswith('keep='): keep=[float(v) for v in a[5:].split(',')]
+    elif a.startswith('erase='): erase.append([float(v) for v in a[6:].split(',')])
+    elif a=='grid': grid=True
+im=Image.open(src).convert('RGB').rotate(rot,expand=True)
+a=np.asarray(im).astype(float)
+g=a.min(axis=2)
+bg=np.asarray(Image.fromarray(g.astype(np.uint8)).filter(ImageFilter.GaussianBlur(25))).astype(float)
+d=np.clip((bg-g-35)/45,0,1)
+blu=np.clip((a[...,2]-a[...,0]-15)/30,0,1)
+d=d*(1-blu)
+# kill the wood desk / dark shadows: real ink is thin, so drop big dark blobs
+H,W=d.shape
+for x0,y0,x1,y1 in erase: d[int(y0*H):int(y1*H), int(x0*W):int(x1*W)]=0
+if keep:
+    x0,y0,x1,y1=keep; m=np.zeros_like(d); m[int(y0*H):int(y1*H), int(x0*W):int(x1*W)]=1; d=d*m
+mask=Image.fromarray((d*255).astype(np.uint8))
+glow=np.asarray(mask.filter(ImageFilter.GaussianBlur(6))).astype(float)/255
+bgc=np.array([10,16,38.]); ink=np.array([235,245,255.]); gc=np.array([80,200,255.])
+out=bgc+(gc-bgc)*np.clip(glow*1.4,0,1)[...,None]*0.6
+out=out+(ink-out)*d[...,None]
+o=Image.fromarray(np.clip(out,0,255).astype(np.uint8))
+if keep:
+    pad=0.0; x0,y0,x1,y1=keep; o=o.crop((int(x0*W),int(y0*H),int(x1*W),int(y1*H)))
+if grid:
+    dr=ImageDraw.Draw(o)
+    for i in range(1,10):
+        dr.line([(o.width*i/10,0),(o.width*i/10,o.height)],fill=(255,80,80),width=2)
+        dr.line([(0,o.height*i/10),(o.width,o.height*i/10)],fill=(255,80,80),width=2)
+        dr.text((o.width*i/10+4,4),str(i/10),fill=(255,80,80)); dr.text((4,o.height*i/10+4),str(i/10),fill=(255,80,80))
+    o=o.resize((o.width//2,o.height//2))
+o.save(dst)
