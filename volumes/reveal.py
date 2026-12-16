@@ -8,7 +8,7 @@ s=min((W-80)/im.width,(H-40)/im.height); im=im.resize((int(im.width*s),int(im.he
 bg=np.array([10,16,38],np.uint8); frame0=np.tile(bg,(H,W,1))
 ox,oy=(W-im.width)//2,(H-im.height)//2
 p=np.asarray(im).astype(float)
-segs=[[float(v)*s for v in l.split()] for l in open(segf) if l.strip() and not l.startswith('#')]
+segs=[[float(v)*s+(-1 if j<2 else 1)*14 for j,v in enumerate(l.split())] for l in open(segf) if l.strip() and not l.startswith('#')]
 tmap=np.full(p.shape[:2],1e9)
 yy,xx=np.mgrid[0:p.shape[0],0:p.shape[1]]
 for i,(x0,y0,x1,y1) in enumerate(segs):

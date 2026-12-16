@@ -5,7 +5,9 @@ import sys, numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 src, dst, rot = sys.argv[1], sys.argv[2], int(sys.argv[3])
 keep=None; erase=[]; grid=False
+despeck=None
 for a in sys.argv[4:]:
+    if a.startswith('despeck='): despeck=[float(v) for v in a[8:].split(',')]
     if a.startswith('keep='): keep=[float(v) for v in a[5:].split(',')]
     elif a.startswith('erase='): erase.append([float(v) for v in a[6:].split(',')])
     elif a=='grid': grid=True
@@ -16,11 +18,17 @@ bg=np.asarray(Image.fromarray(g.astype(np.uint8)).filter(ImageFilter.GaussianBlu
 d=np.clip((bg-g-35)/45,0,1)
 blu=np.clip((a[...,2]-a[...,0]-15)/30,0,1)
 d=d*(1-blu)
+d=np.clip((d-0.06)/0.94,0,1)   # drop faint paper noise
 # kill the wood desk / dark shadows: real ink is thin, so drop big dark blobs
 H,W=d.shape
 for x0,y0,x1,y1 in erase: d[int(y0*H):int(y1*H), int(x0*W):int(x1*W)]=0
 if keep:
     x0,y0,x1,y1=keep; m=np.zeros_like(d); m[int(y0*H):int(y1*H), int(x0*W):int(x1*W)]=1; d=d*m
+if despeck:   # drop small isolated blobs inside a box (page-edge specks): x0,y0,x1,y1,maxarea
+    from scipy import ndimage
+    x0,y0,x1,y1,mx=despeck; r=(slice(int(y0*H),int(y1*H)),slice(int(x0*W),int(x1*W)))
+    lab,n=ndimage.label(d>0.15); sizes=ndimage.sum(np.ones_like(d),lab,range(n+1))
+    small=(sizes<mx)[lab]; sub=d[r]; sub[small[r]]=0
 mask=Image.fromarray((d*255).astype(np.uint8))
 glow=np.asarray(mask.filter(ImageFilter.GaussianBlur(6))).astype(float)/255
 bgc=np.array([10,16,38.]); ink=np.array([235,245,255.]); gc=np.array([80,200,255.])
