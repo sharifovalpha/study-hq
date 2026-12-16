@@ -75,6 +75,25 @@ interface Body {
   message?: string;
 }
 
+/**
+ * Your project's public ("publishable") key, used to check who is logged in.
+ * Newer Supabase projects provide SUPABASE_PUBLISHABLE_KEYS (a small JSON list);
+ * older ones provide SUPABASE_ANON_KEY (now deprecated). We try the new one first.
+ */
+function publishableKey(): string {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const keys = JSON.parse(raw) as Record<string, unknown>;
+      const key = typeof keys.default === "string" ? keys.default : Object.values(keys).find((v) => typeof v === "string");
+      if (typeof key === "string" && key) return key;
+    } catch {
+      // not JSON: fall through to the older key
+    }
+  }
+  return Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+}
+
 /** Cut text to a maximum length (protects cost and the prompt). */
 const clip = (text: unknown, max: number): string => String(text ?? "").slice(0, max);
 
@@ -111,7 +130,7 @@ Deno.serve(async (req) => {
 
   // 1. Who is calling? Only logged-in users of your project get in.
   const authHeader = req.headers.get("Authorization") ?? "";
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, publishableKey(), {
     global: { headers: { Authorization: authHeader } }
   });
   const { data: userData } = await supabase.auth.getUser();
