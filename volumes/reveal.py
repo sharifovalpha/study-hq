@@ -11,13 +11,26 @@ s=min((W-80)/im.width,(H-40)/im.height); im=im.resize((int(im.width*s),int(im.he
 bg=np.array([10,16,38],np.uint8); frame0=np.tile(bg,(H,W,1))
 ox,oy=(W-im.width)//2,(H-im.height)//2
 p=np.asarray(im).astype(float)
-segs=[[float(v)*s+(-1 if j<2 else 1)*14 for j,v in enumerate(l.split())] for l in open(segf) if l.strip() and not l.startswith('#')]
-tmap=np.full(p.shape[:2],1e9)
+segs=[[float(v)*s for v in l.split()] for l in open(segf) if l.strip() and not l.startswith('#')]
+# --- stroke-based timing: every ink blob belongs to exactly one line ---
+from scipy import ndimage
+lum=p.mean(axis=2)-np.array(bg,float).mean()
+ink=lum>60                                   # pen strokes
+lab,n=ndimage.label(ndimage.binary_dilation(ink,iterations=2))
+cent=ndimage.center_of_mass(ink,lab,range(1,n+1))
+ctime=np.full(n+1,1e9); cx0=np.zeros(n+1); cx1=np.ones(n+1)
+for j,(cy,cx) in enumerate(cent,1):
+    for i,(x0,y0,x1,y1) in enumerate(segs):  # first box that holds the blob's centre wins
+        if x0<=cx<x1 and y0<=cy<y1:
+            ctime[j]=times[i] if times else 0.5+i*step; cx0[j],cx1[j]=x0,x1; break
+    else:   # outside every box: join the nearest box, so no stroke is ever left hidden
+        dist=[max(x0-cx,0,cx-x1)+max(y0-cy,0,cy-y1) for x0,y0,x1,y1 in segs]; i=int(np.argmin(dist))
+        ctime[j]=times[i] if times else 0.5+i*step; cx0[j],cx1[j]=segs[i][0],segs[i][2]
+# glow / haze pixels take the timing of the nearest blob
+_,(iy,ix)=ndimage.distance_transform_edt(lab==0,return_indices=True)
+near=lab[iy,ix]
 yy,xx=np.mgrid[0:p.shape[0],0:p.shape[1]]
-for i,(x0,y0,x1,y1) in enumerate(segs):
-    t0=times[i] if times else 0.5+i*step; m=(xx>=x0)&(xx<x1)&(yy>=y0)&(yy<y1)
-    tt=t0+0.7*(xx-x0)/max(x1-x0,1)
-    tmap=np.where(m,np.minimum(tmap,tt),tmap)
+tmap=ctime[near]+0.7*np.clip((xx-cx0[near])/np.maximum(cx1[near]-cx0[near],1),0,1)
 dur=float(opt['dur']) if 'dur' in opt else 0.5+len(segs)*step+2; fps=30
 ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','-',
   '-c:v','libx264','-pix_fmt','yuv420p','-crf','18',out],stdin=subprocess.PIPE)
