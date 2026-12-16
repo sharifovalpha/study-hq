@@ -29,6 +29,17 @@ for j,(cy,cx) in enumerate(cent,1):
 # glow / haze pixels take the timing of the nearest blob
 _,(iy,ix)=ndimage.distance_transform_edt(lab==0,return_indices=True)
 near=lab[iy,ix]
+# gold: strokes whose centre lies in a gold box are recoloured (key terms and final answers)
+if 'gold' in opt:
+    gb=[[float(v)*s for v in l.split()] for l in open(opt['gold']) if l.strip() and not l.startswith('#')]
+    isg=np.zeros(n+1,bool)
+    for j,(cy,cx) in enumerate(cent,1):
+        isg[j]=any(x0<=cx<x1 and y0<=cy<y1 for x0,y0,x1,y1 in gb)
+    m=isg[near]
+    bgv=np.array(bg,float); lumb=bgv.mean()
+    frac=np.clip((p.mean(axis=2)-lumb)/(245-lumb),0,1)
+    gold=bgv+(np.array([255,205,110.])-bgv)*frac[...,None]
+    p=np.where(m[...,None],gold,p)
 yy,xx=np.mgrid[0:p.shape[0],0:p.shape[1]]
 tmap=ctime[near]+0.7*np.clip((xx-cx0[near])/np.maximum(cx1[near]-cx0[near],1),0,1)
 dur=float(opt['dur']) if 'dur' in opt else 0.5+len(segs)*step+2; fps=30
