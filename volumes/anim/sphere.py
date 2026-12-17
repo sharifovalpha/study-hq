@@ -123,6 +123,7 @@ def frame(t):
             pts = np.array(back + front)
             hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
             d.polygon(hull, fill=mix((20, 34, 70), stack))
+            g.polygon(hull, fill=(0, 0, 0))
             d.line(hull + [hull[0]], fill=mix(DIM, stack), width=max(1, lw // 2 + 1))
             d.polygon(front, fill=mix((26, 44, 88), stack))
             d.line(front, fill=mix(CY, stack), width=lw if nd <= 12 else max(1, lw // 2 + 1))

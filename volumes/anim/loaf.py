@@ -29,13 +29,15 @@ def face(x, n=40):
     return [(x, u, v) for u, v in pts]
 
 YAW, PITCH, SCALE = math.radians(-32), math.radians(18), 118
+ZOOM = [1.0]                               # camera zoom (eases out while the loaf is opened)
 def proj(p, ox, oy):
     x, u, v = p
     # rotate around vertical (v) axis, then tilt
     X = x * math.cos(YAW) - u * math.sin(YAW)
     Z = x * math.sin(YAW) + u * math.cos(YAW)
     Y = v * math.cos(PITCH) - Z * math.sin(PITCH)
-    return ((ox + X * SCALE) * SS, (oy - Y * SCALE) * SS)
+    sc = SCALE * ZOOM[0]
+    return ((ox + X * sc) * SS, (oy - Y * sc) * SS)
 
 def ease(t): t = min(1, max(0, t)); return t * t * (3 - 2 * t)
 def seg(t, a, b): return ease((t - a) / (b - a))
@@ -50,9 +52,14 @@ def frame(t):
     appear = seg(t, 0.2, 1.6)              # loaf fades in
     n = 40 if t < 2.0 else (10 if t < 8.6 else int(10 + 30 * seg(t, 8.6, 10.6)))
     gap = 0.16 * seg(t, 2.0, 3.2) * (1 - seg(t, 8.0, 8.8))
-    pull = seg(t, 4.0, 5.2) * (1 - seg(t, 7.2, 8.2))
-    pick = 6                                # which slab gets pulled out
-    if n != 10: pull = 0
+    # open the loaf at one cut: the slabs in front of slab `pick` slide away along
+    # the loaf's own axis (like pulling the rest of a loaf away after a cut), so the
+    # face of slab `pick` is uncovered without anything leaving the loaf.
+    opn = seg(t, 4.0, 5.2) * (1 - seg(t, 7.2, 8.2))
+    pick = 5
+    if n != 10: opn = 0
+    ZOOM[0] = 1 - 0.16 * opn
+    SLIDE = 1.5
 
     dx = L / n
     slabs = []
@@ -60,51 +67,52 @@ def frame(t):
         x0 = -L / 2 + i * dx
         x1 = x0 + dx
         xm = (x0 + x1) / 2
-        shift = (i - (n - 1) / 2) * gap     # open gaps between slabs
-        lift = (0, 0, 0)
-        if i == pick and n == 10:
-            lift = (0, -0.6 * pull, 1.45 * pull)   # slide out toward viewer and up
-        slabs.append((x0, x1, xm, shift, lift, i == pick and n == 10))
+        shift = (i - (n - 1) / 2) * gap - 0.75 * opn          # keep the scene centred
+        if i > pick: shift += SLIDE * opn
+        slabs.append((x0, x1, xm, shift, i == pick and n == 10))
 
-    a = int(255 * appear)
     lw = max(1, int((2.2 if n <= 10 else 1.6) * SS))
-    order = [sl for sl in slabs if not sl[5]] + [sl for sl in slabs if sl[5]]   # pulled slab drawn last
-    for x0, x1, xm, shift, lift, hot in order:          # back to front (+x faces viewer)
-        def P(p): return proj((p[0] + shift + lift[0], p[1] + lift[1], p[2] + lift[2]), ox, oy)
-        xs = xm  # face shape taken at slab middle: each slab is a true prism
-        back = [P((x0, u, v)) for _, u, v in face(xs)]
-        front = [P((x1, u, v)) for _, u, v in face(xs)]
+    for x0, x1, xm, shift, hot in slabs:                  # back to front (+x faces viewer)
+        def Pp(p): return proj((p[0] + shift, p[1], p[2]), ox, oy)
+        fc = face(xm)                       # each slab is a true prism with its middle face
+        back = [Pp((x0, u, v)) for _, u, v in fc]
+        front = [Pp((x1, u, v)) for _, u, v in fc]
         pts = np.array(back + front)
         hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
         col = tuple(int(BG[k] + (CY[k] - BG[k]) * appear) for k in range(3))
-        d.polygon(hull, fill=(14, 24, 52))
-        d.line(hull + [hull[0]], fill=tuple(int(c * 0.55 + BG[k] * 0.45) for k, c in enumerate(col)), width=lw)
-        if hot and pull > 0:
-            fc = tuple(int(14 + (FACE[k] - 14) * 0.35 * pull) for k in range(3))
-            d.polygon(front, fill=fc)
-            d.line(front + [front[0]], fill=FACE, width=lw + SS)
-            g.line(front + [front[0]], fill=FACE, width=lw * 4)
+        # side wall: darker, opaque; the slab's edges along x drawn where they show
+        d.polygon(hull, fill=(12, 21, 46))
+        g.polygon(hull, fill=(0, 0, 0))          # slab hides the glow of what is behind it
+        d.line(hull + [hull[0]], fill=tuple(int(c * 0.6 + BG[k] * 0.4) for k, c in enumerate(col)), width=lw)
+        # the two corner edges running along the slab (bottom-near and top of wall)
+        if hot and opn > 0:
+            k = opn
+            fcol = tuple(int(22 + (FACE[k2] - 22) * 0.38 * k) for k2 in range(3))
+            d.polygon(front, fill=fcol)
+            ecol = tuple(int(col[k2] + (FACE[k2] - col[k2]) * k) for k2 in range(3))
+            d.line(front + [front[0]], fill=ecol, width=lw + int(SS * k))
+            g.line(front + [front[0]], fill=tuple(int(c * k) for c in FACE), width=lw * 4)
         else:
-            d.polygon(front, fill=(18, 30, 62))
+            d.polygon(front, fill=(22, 36, 72))
             d.line(front + [front[0]], fill=col, width=lw)
             g.line(front + [front[0]], fill=tuple(c // 2 for c in col), width=lw * 3)
 
-    # labels for the pulled slab
-    if pull > 0.05:
-        x0, x1, xm, shift, lift, _ = slabs[pick]
-        al = seg(t, 5.0, 5.8) * (1 - seg(t, 7.0, 7.4))
+    # labels on the uncovered face
+    al = seg(t, 5.0, 5.8) * (1 - seg(t, 7.0, 7.4)) if n == 10 else 0
+    if al > 0.01:
+        x0, x1, xm, shift, _ = slabs[pick]
         lab = Image.new('RGBA', img.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(lab)
-        def P(p): return proj((p[0] + shift + lift[0], p[1] + lift[1], p[2] + lift[2]), ox, oy)
+        def Pp(p): return proj((p[0] + shift, p[1], p[2]), ox, oy)
         w, hw, hd = profile(xm)
-        cx, cyy = P((x1, 0, hw * 0.75))
+        cx, cyy = Pp((x1, 0, hw * 0.75))
         ld.text((cx, cyy), 'A(x)', font=FONT, fill=FACE + (int(255 * al),), anchor='mm')
-        # thickness bracket under the slab
-        b0, b1 = P((x0, w / 2 + 0.25, 0)), P((x1, w / 2 + 0.25, 0))
+        # thickness bracket on the floor in front of the slab
+        b0, b1 = Pp((x0, w / 2 + 0.3, 0)), Pp((x1, w / 2 + 0.3, 0))
         ld.line([b0, b1], fill=CY + (int(255 * al),), width=3 * SS)
-        for b in (b0, b1):
-            ld.line([(b[0], b[1] - 12 * SS), (b[0], b[1] + 12 * SS)], fill=CY + (int(255 * al),), width=3 * SS)
+        for bb in (b0, b1):
+            ld.line([(bb[0], bb[1] - 12 * SS), (bb[0], bb[1] + 12 * SS)], fill=CY + (int(255 * al),), width=3 * SS)
         mx, my = (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2
-        ld.text((mx + 6 * SS, my + 40 * SS), 'dx', font=FONT, fill=CY + (int(255 * al),), anchor='mm')
+        ld.text((mx, my + 42 * SS), 'dx', font=FONT, fill=CY + (int(255 * al),), anchor='mm')
         img.paste(lab, (0, 0), lab)
 
     gl = glow.filter(ImageFilter.GaussianBlur(9 * SS))

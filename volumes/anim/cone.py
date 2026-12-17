@@ -30,6 +30,42 @@ def ring(x, r, a0=0.0, a1=2 * math.pi, n=72):
     return [P(x, r * math.cos(a0 + (a1 - a0) * i / k), r * math.sin(a0 + (a1 - a0) * i / k)) for i in range(k + 1)]
 def mix(c, a): return tuple(int(BG[i] + (c[i] - BG[i]) * a) for i in range(3))
 
+def is_front(y, z):
+    """True if the point (y, z) on a circle around the x-axis is on the viewer's side."""
+    return y * math.sin(PITCH) + z * math.cos(YAW) * math.cos(PITCH) > 0
+def dashed(d, pts, col, w, dash):
+    """polyline drawn as dashes of length ~dash px (screen, supersampled)."""
+    acc, on = 0.0, True
+    for p, q in zip(pts, pts[1:]):
+        L = math.hypot(q[0] - p[0], q[1] - p[1]); s0 = 0.0
+        while s0 < L:
+            step = min(L - s0, dash * SS - acc)
+            if on:
+                d.line([(p[0] + (q[0] - p[0]) * s0 / L, p[1] + (q[1] - p[1]) * s0 / L),
+                        (p[0] + (q[0] - p[0]) * (s0 + step) / L, p[1] + (q[1] - p[1]) * (s0 + step) / L)], fill=col, width=w)
+            s0 += step; acc += step
+            if acc >= dash * SS - 1e-6: acc, on = 0.0, not on
+def curve(d, o, g, x, r, a0, a1, a, strong, lw):
+    """arc of a ring: back part dashed+dim (base layer), front part solid+bright (overlay)."""
+    k = max(2, int(144 * (a1 - a0) / (2 * math.pi)))
+    angs = [a0 + (a1 - a0) * i / k for i in range(k + 1)]
+    runs, cur, cf = [], [], None
+    for u in angs:
+        f = is_front(math.cos(u), math.sin(u))
+        if cf is not None and f != cf:
+            cur.append(u); runs.append((cf, cur)); cur = [u]
+        else: cur.append(u)
+        cf = f
+    if cur: runs.append((cf, cur))
+    for f, us in runs:
+        pts = [P(x, r * math.cos(u), r * math.sin(u)) for u in us]
+        if len(pts) < 2: continue
+        if f:
+            o.line(pts, fill=mix(CY, (0.95 if strong else 0.7) * a) + (255,), width=lw if strong else max(1, lw // 2 + 1))
+            if strong: g.line(pts, fill=mix(CY, 0.5 * a), width=lw * 3)
+        else:
+            dashed(d, pts, mix(DIM, (0.9 if strong else 0.6) * a), max(1, lw // 2 + (1 if strong else 0)), 12)
+
 def frame(t):
     img = Image.new('RGB', (W * SS, H * SS), BG)
     glow = Image.new('RGB', img.size, (0, 0, 0))
@@ -56,27 +92,52 @@ def frame(t):
         o.text((P(HH + 1.0, 0, 0)[0], P(HH + 1.0, 0, 0)[1] + 26 * SS), 'x', font=FI, fill=c + (255,), anchor='mm')
         o.text((P(0, R + 0.95, 0)[0] + 30 * SS, P(0, R + 0.95, 0)[1]), 'y', font=FI, fill=c + (255,), anchor='mm')
 
-    # sweep: swept triangle, rings, generators, current line
+    # sweep, drawn in depth layers so front and back are easy to tell apart:
+    #   back half  -> dim dashed lines under a translucent skin
+    #   front half -> bright solid lines on top of the skin
     if wire > 0 and ln > 0:
         if th > 0:
+            skin = []                       # front-facing wedges of the swept surface
+            nw = max(1, int(72 * th / (2 * math.pi)))
+            for j in range(nw):
+                a0, a1 = th * j / nw, th * (j + 1) / nw
+                am = (a0 + a1) / 2
+                if is_front(R * math.cos(am), R * math.sin(am)):
+                    skin.append([P(0, 0, 0), P(HH, R * math.cos(a0), R * math.sin(a0)), P(HH, R * math.cos(a1), R * math.sin(a1))])
             for i in range(1, 9):              # rings growing as the line turns
                 x = HH * i / 8
-                pts = ring(x, rad(x), 0, th)
-                col = mix(CY, 0.55 * wire) if i < 8 else mix(CY, 0.9 * wire)
-                d.line(pts, fill=col, width=lw if i == 8 else max(1, lw // 2 + 1))
-                if i == 8: g.line(pts, fill=mix(CY, 0.5 * wire), width=lw * 3)
+                strong = i == 8
+                curve(d, o, g, x, rad(x), 0, th, wire, strong, lw)
             k = 0
             while k * math.pi / 6 <= th + 1e-6 and k < 12:      # generator lines every 30°
                 a = k * math.pi / 6
-                d.line([P(0, 0, 0), P(HH, R * math.cos(a), R * math.sin(a))], fill=mix(DIM, wire), width=max(1, lw // 2 + 1))
+                yy, zz = R * math.cos(a), R * math.sin(a)
+                if is_front(yy, zz):
+                    o.line([P(0, 0, 0), P(HH, yy, zz)], fill=mix(CY, 0.75 * wire) + (255,), width=max(1, lw // 2 + 1))
+                else:
+                    dashed(d, [P(0, 0, 0), P(HH, yy, zz)], mix(DIM, 0.7 * wire), max(1, lw // 2), 14)
                 k += 1
+            sk = Image.new('RGBA', img.size, (0, 0, 0, 0)); sd = ImageDraw.Draw(sk)
+            for tri in skin: sd.polygon(tri, fill=(60, 140, 200, int(90 * wire)))
+            img.paste(Image.alpha_composite(img.convert('RGBA'), sk).convert('RGB'))
             # translucent swept triangle at current angle
             tri = [P(0, 0, 0), P(HH, 0, 0), P(HH, R * math.cos(th), R * math.sin(th))]
             o.polygon(tri, fill=CY + (int(40 * wire * (1 - seg(t, 6.4, 7.0))),))
         a = th
         end = (HH * ln, rad(HH * ln) * math.cos(a), rad(HH * ln) * math.sin(a))
-        d.line([P(0, 0, 0), P(*end)], fill=mix(CY, wire), width=lw + SS)
-        g.line([P(0, 0, 0), P(*end)], fill=mix(CY, 0.8 * wire), width=lw * 4)
+        fr = th == 0 or is_front(math.cos(a), math.sin(a))
+        lc = mix(CY, wire if fr else 0.55 * wire)
+        (o if fr else d).line([P(0, 0, 0), P(*end)], fill=lc + ((255,) if fr else ()), width=lw + SS)
+        g.line([P(0, 0, 0), P(*end)], fill=mix(CY, (0.8 if fr else 0.3) * wire), width=lw * 4)
+        if 0 < th < 2 * math.pi - 0.05:     # small arrow showing which way it turns
+            arc_r, xa = R + 0.35, HH + 0.05
+            pts = [P(xa, arc_r * math.cos(th + u), arc_r * math.sin(th + u)) for u in np.linspace(-0.5, 0, 12)]
+            o.line(pts, fill=(255, 255, 255, int(200 * wire)), width=lw)
+            p1, p0 = pts[-1], pts[-3]
+            ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+            hl = 16 * SS
+            o.polygon([p1, (p1[0] - hl * math.cos(ang - 0.45), p1[1] - hl * math.sin(ang - 0.45)),
+                       (p1[0] - hl * math.cos(ang + 0.45), p1[1] - hl * math.sin(ang + 0.45))], fill=(255, 255, 255, int(200 * wire)))
         if th == 0 and ln > 0.9:            # labels h, r on the flat triangle
             al = int(255 * (1 - seg(t, 2.6, 3.0)))
             d.line([P(HH, 0, 0), P(HH, R, 0)], fill=mix(DIM, 1), width=lw)
@@ -113,6 +174,7 @@ def frame(t):
             pts = np.array(back + front)
             hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
             d.polygon(hull, fill=mix((20, 34, 70), stack))
+            g.polygon(hull, fill=(0, 0, 0))
             d.line(hull + [hull[0]], fill=mix(DIM, stack), width=max(1, lw // 2 + 1))
             hot = False
             col = GOLD if hot else CY
