@@ -16,13 +16,27 @@
 //
 // A sub-score with no data (e.g. no tests that month) is left out and the
 // other weights are scaled up, so missing data never counts as a zero.
-// Topic → Subject → Track → Overall are then combined as weighted averages.
+//
+// How OVERALL is made:
+//   - v1 months: Topic → Subject → Track → Overall, as weighted averages.
+//   - v2 months (from December 2026): Overall comes straight from five marks
+//     about ALL your study, each weighted by your track weights (University
+//     counts most by default):
+//       RES  all your tests that month (longer sessions count more)
+//       MAS  average topic level of the subjects you're studying
+//       CON  70% pooled: all your hours ÷ all your weekly targets, so extra
+//            hours in one subject cover another (max 100%);
+//            30% safety net: each subject's own hours vs its own target
+//       DDL  all deadlines due that month, finished on time
+//       GOL  all goals running that month, on pace
+//     Subject and track scores are still shown for insight, but they are not
+//     averaged into Overall, so unstarted subjects can't drag it down.
 // ---------------------------------------------------------------------------
 
 import type { AppData, Subject, TestResult, Topic } from "../types";
 import { monthEnd, monthStart, today } from "./dates";
 import { completionDate, expectedDays } from "./subjects";
-import { masteryOn, testPercent, weightedTestAverage } from "./sessions";
+import { masteryOn, testPercent, testWeight, weightedTestAverage } from "./sessions";
 import { goalScore } from "./stats";
 
 // Kept here too so older imports (`import { masteryOn } from "./scoring"`) still work.
@@ -63,6 +77,8 @@ export interface SubjectScore {
   rating: number | null;
   parts: Parts;
   hours: number;
+  /** The hours this subject's weekly target expected this month (0 = no target). */
+  targetHours: number;
   topics: TopicScore[];
 }
 
@@ -180,7 +196,7 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
       return { topic, rating: topicRating };
     });
 
-    return { subject, rating, parts, hours, topics: topicScores };
+    return { subject, rating, parts, hours, targetHours, topics: topicScores };
   });
 
   // Only tracks that still had a subject in progress this month appear.
@@ -192,17 +208,26 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     return { trackId: track.id, rating, subjects };
   });
 
-  const overall = toRating(
-    weightedAverage(tracks.map((t) => ({
-      value: t.rating,
-      weight: data.tracks.find((tr) => tr.id === t.trackId)?.weight ?? 1
-    })))
-  );
-
+  let overall: number | null;
   const parts = {} as Parts;
-  for (const p of PARTS) {
-    const avg = weightedAverage(subjectScores.map((s) => ({ value: s.parts[p], weight: 1 })));
-    parts[p] = toRating(avg);
+
+  if (!v2) {
+    // v1 (before December 2026): the original averaging, unchanged.
+    overall = toRating(
+      weightedAverage(tracks.map((t) => ({
+        value: t.rating,
+        weight: data.tracks.find((tr) => tr.id === t.trackId)?.weight ?? 1
+      })))
+    );
+    for (const p of PARTS) {
+      const avg = weightedAverage(subjectScores.map((s) => ({ value: s.parts[p], weight: 1 })));
+      parts[p] = toRating(avg);
+    }
+  } else {
+    // v2: five marks about all your study, then Overall from those five.
+    const marks = overallMarks(data, subjectScores, inMonth, to);
+    overall = toRating(weightedAverage(PARTS.map((p) => ({ value: marks[p], weight: weights[p] }))));
+    for (const p of PARTS) parts[p] = toRating(marks[p]);
   }
 
   return {
@@ -213,4 +238,54 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     totalHours: subjectScores.reduce((sum, s) => sum + s.hours, 0),
     rules: v2 ? "v2" : "v1"
   };
+}
+
+/**
+ * The five marks about ALL your study in a month (v2 rules), each weighted by
+ * your track weights. See the explanation at the top of this file.
+ */
+function overallMarks(
+  data: AppData,
+  subjects: SubjectScore[],
+  inMonth: (date: string) => boolean,
+  to: string
+): Parts {
+  const trackWeight = (subjectId?: string) => {
+    const subject = data.subjects.find((x) => x.id === subjectId);
+    return data.tracks.find((t) => t.id === subject?.trackId)?.weight ?? 1;
+  };
+  const counted = new Set(subjects.map((s) => s.subject.id));
+
+  // RES: every test this month; longer sessions and heavier tracks count more.
+  const tests = data.tests.filter((t) => inMonth(t.date) && counted.has(t.subjectId));
+  const results = weightedAverage(
+    tests.map((t) => ({ value: testPercent(t), weight: testWeight(data, t) * trackWeight(t.subjectId) }))
+  );
+
+  // MAS: each studied subject's average topic level, weighted by its track.
+  const mastery = weightedAverage(subjects.map((s) => ({ value: s.parts.mastery, weight: trackWeight(s.subject.id) })));
+
+  // CON: 70% pooled hours vs pooled targets (extra hours anywhere count),
+  //      30% safety net: each subject with a target, on its own.
+  const withTarget = subjects.filter((s) => s.subject.weeklyTargetHours > 0);
+  const pooledTarget = withTarget.reduce((sum, s) => sum + s.targetHours * trackWeight(s.subject.id), 0);
+  const pooledHours = subjects.reduce((sum, s) => sum + s.hours * trackWeight(s.subject.id), 0);
+  let pooled: number | null;
+  if (withTarget.length === 0) pooled = null;
+  else if (pooledTarget <= 0) pooled = pooledHours > 0 ? 100 : null; // first day: nothing expected yet
+  else pooled = Math.min(1, pooledHours / pooledTarget) * 100;
+  const safetyNet = weightedAverage(withTarget.map((s) => ({ value: s.parts.consistency, weight: trackWeight(s.subject.id) })));
+  const consistency = pooled === null ? null : safetyNet === null ? pooled : 0.7 * pooled + 0.3 * safetyNet;
+
+  // DDL: all deadlines due this month (with or without a subject).
+  const due = data.deadlines.filter((d) => inMonth(d.dueDate));
+  const onTime = due.filter((d) => d.doneAt && d.doneAt <= d.dueDate).length;
+  const deadlines = due.length === 0 ? null : (onTime / due.length) * 100;
+
+  // GOL: all goals running at some point this month, scored at month end.
+  const from = to.slice(0, 7) + "-01";
+  const running = data.goals.filter((g) => g.startDate <= to && g.deadline >= from);
+  const goals = weightedAverage(running.map((g) => ({ value: goalScore(data, g, to), weight: 1 })));
+
+  return { results, mastery, consistency, deadlines, goals };
 }

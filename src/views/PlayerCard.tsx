@@ -23,7 +23,7 @@ function tier(r: number | null) {
 const PART_NAMES: Record<Part, string> = {
   results: "Results – test %, longer sessions count more",
   mastery: "Mastery – average topic level (set by tests when you have them)",
-  consistency: "Consistency – hours vs weekly target",
+  consistency: "Consistency – all your hours vs all your weekly targets (extra hours anywhere count)",
   deadlines: "Deadlines – finished on time",
   goals: "Goals – progress vs where you should be by now"
 };
@@ -203,10 +203,20 @@ export default function PlayerCard() {
               {card.rules === "v1" && (
                 <div style={{ marginTop: 6 }}>This month is scored with the original rules (before December 2026), so it never changes.</div>
               )}
-              <div style={{ marginTop: 6 }}>
-                Parts with no data that month are skipped, not counted as zero. Subjects combine into tracks by weekly target hours;
-                tracks combine into Overall by track weight (University counts most). Change weights in Settings.
-              </div>
+              {card.rules === "v1" ? (
+                <div style={{ marginTop: 6 }}>
+                  Parts with no data that month are skipped, not counted as zero. Subjects combine into tracks by weekly target hours;
+                  tracks combine into Overall by track weight (University counts most).
+                </div>
+              ) : (
+                <div style={{ marginTop: 6 }}>
+                  Overall comes straight from these five marks about all your study. Consistency is 70% your total hours vs your
+                  total weekly targets (so a big week in one subject covers another, up to 100%) and 30% each subject on its own,
+                  so a neglected subject still shows. Track weights decide how much each track's tests, topics and hours count.
+                  Marks with no data are skipped, not counted as zero. Subject and track scores in the breakdown are for insight
+                  and aren't averaged into Overall. Change track weights and weekly targets (0 = not started yet) in Settings.
+                </div>
+              )}
             </div>
           </Panel>
           )}
