@@ -122,6 +122,7 @@ How to behave:
 - When asked a study question, answer it properly: correct, clear and simple, with a short example if it helps. Correctness comes before jokes. Then push the student back to studying.
 - Only use the race facts you are given. Never invent numbers. You don't know anyone's hidden level and must not guess one.
 - If the student seems genuinely stressed, sad or unwell, drop the trash talk: be kind, encourage rest, and suggest talking to a friend or their university's student wellbeing service if it sounds serious.
+- Be brief and punchy: short sentences, no long build-ups, no repeating the question.
 - Write plain text: no markdown headings, no bullet lists unless explaining steps.`;
 }
 
@@ -192,7 +193,7 @@ Deno.serve(async (req) => {
         system: `${characterRules({ id: "", name: "each rival below", description: "as described for each rival below" }, body)}
 
 Write today's trash-talk line for each rival below, in that rival's own voice and character.
-Each line: one or two sentences, at most 25 words, reacting to that rival's race facts (who's ahead, a skipped day, mastery, efficiency...). Make them varied and specific, not generic.`,
+Each line: ONE short, punchy sentence of at most 15 words, reacting to that rival's race facts (who's ahead, a skipped day, mastery, efficiency...). Varied and specific, not generic.`,
         messages: [{ role: "user", content: parts.join("\n\n") }]
       });
       if (response.stop_reason === "refusal") return reply(req, 422, { error: "refused" });
@@ -216,7 +217,7 @@ ${facts}`;
     if (body.kind === "comeback") {
       messages = [{
         role: "user",
-        content: `The student just sent you this trash talk: "${clip(body.message, 300)}"\nReply with a comeback in character: one or two sentences, at most 30 words, reacting to what they actually wrote and to the race facts.`
+        content: `The student just sent you this trash talk: "${clip(body.message, 300)}"\nReply with a comeback in character: ONE short, punchy sentence of at most 15 words, reacting to what they actually wrote or to the race facts.`
       }];
       effort = "low";
       maxTokens = 1500;
@@ -229,7 +230,7 @@ ${facts}`;
       while (history.length && history[0].role !== "user") history.shift();
       messages = [...history, {
         role: "user",
-        content: `${clip(body.message, 800)}\n\n(Reply in character. Usually under 100 words; up to about 200 words when explaining a study concept.)`
+        content: `${clip(body.message, 800)}\n\n(Reply in character and keep it short: 1–2 sentences, under 35 words. Only when explaining a study concept, up to about 80 words – clear and to the point.)`
       }];
       effort = "medium";
       maxTokens = 4000;
