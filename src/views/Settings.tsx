@@ -11,7 +11,7 @@ import { supabase } from "../lib/supabase";
 import { subjectHasData } from "../lib/subjects";
 import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
 import { PEOPLE, RIVAL_IDS, personName, type PersonId, type RivalId } from "../lib/rivals";
-import { suggestedPersona } from "../lib/ai";
+import { PERSONA_MAX, suggestedPersona } from "../lib/ai";
 import {
   activeTopics, archivedTopics, cleanTopicName, describeUsage, findTopic, removeTopic, renameTopic, resolveTopic, topicUsage
 } from "../lib/topics";
@@ -423,13 +423,16 @@ function RivalPersonalities() {
             {p.ai && (
               <>
                 <textarea
-                  rows={3}
-                  maxLength={1500}
+                  rows={5}
+                  maxLength={PERSONA_MAX}
                   aria-label={`Personality of ${personName(data, id)}`}
                   placeholder="Describe their character: how they talk, what they care about, how they'd tease you…"
                   value={p.description}
                   onChange={(e) => setPersona(id, { description: e.target.value })}
                 />
+                <div className="small muted" style={{ textAlign: "right" }}>
+                  {p.description.length.toLocaleString()} / {PERSONA_MAX.toLocaleString()} characters
+                </div>
                 {suggestion && p.description !== suggestion && (
                   <button className="btn small" onClick={() => setPersona(id, { description: suggestion })}>
                     Use suggested personality for {personName(data, id)}

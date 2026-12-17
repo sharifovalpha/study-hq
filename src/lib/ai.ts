@@ -17,6 +17,12 @@ import { streak } from "./stats";
 import { personName, raceTable, type RivalId } from "./rivals";
 import { activeSubjects } from "./subjects";
 
+/**
+ * Longest personality description (about 1,300 words). It's sent with every
+ * AI reply, so this keeps the cost per reply small. The server has the same limit.
+ */
+export const PERSONA_MAX = 8000;
+
 export type AiResult = { ok: true; text: string; remaining?: number } | { ok: false; reason: AiFailure };
 export type AiFailure = "limit" | "offline" | "refused" | "login" | "error";
 

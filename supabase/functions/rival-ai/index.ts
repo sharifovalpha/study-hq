@@ -97,8 +97,11 @@ function publishableKey(): string {
 /** Cut text to a maximum length (protects cost and the prompt). */
 const clip = (text: unknown, max: number): string => String(text ?? "").slice(0, max);
 
+/** Longest personality description accepted (about 1,300 words; same as the app's limit). */
+const PERSONA_MAX = 8000;
+
 function cleanPersona(p: Persona | undefined): Persona {
-  return { id: clip(p?.id, 10), name: clip(p?.name, 40) || "Rival", description: clip(p?.description, 1500) };
+  return { id: clip(p?.id, 10), name: clip(p?.name, 40) || "Rival", description: clip(p?.description, PERSONA_MAX) };
 }
 
 // --- The rules every rival follows ---------------------------------------------------
