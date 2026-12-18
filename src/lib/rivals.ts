@@ -69,7 +69,7 @@ const EFFICIENCY_LEVELS = [0.75, 0.9, 1.0, 1.15, 1.35];
  * "average" version of you. Rough starting value; can be tuned once real
  * data shows how fast you actually gain mastery.
  */
-export const BASE_MASTERY_PER_HOUR = 0.3;
+export const BASE_MASTERY_PER_HOUR = 0.6; // levels per hour on the 0–10 scale (0.3 on the old 0–5 scale)
 
 // Shuffles are worked out once per seed and remembered (they're used thousands of times).
 const efficiencyCache = new Map<string, number[]>();

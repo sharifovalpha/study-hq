@@ -250,7 +250,7 @@ describe("trash talk about mastery and efficiency", () => {
       const date = addDays("2026-11-01", i);
       data.sessions.push({ id: `s${i}`, subjectId: calc.id, topicId: topic.id, date, minutes: 30 });
     }
-    for (let w = 0; w < 5; w++) topic.masteryLog.push({ date: addDays("2026-11-03", w * 7), value: 1 + w, source: "test" });
+    for (let w = 0; w < 5; w++) topic.masteryLog.push({ date: addDays("2026-11-03", w * 7), value: 2 + 2 * w, source: "test" }); // 0–10 scale
     const topics = new Set<string>();
     for (let i = 10; i < 36; i++) for (const t of dailyTalk(data, addDays("2026-11-01", i))) topics.add(t.situation);
     const masteryTalk = ["masteryAhead", "youMasteryAhead", "efficiencyAhead", "youMoreEfficient", "lessHoursMoreMastery", "moreHoursLessMastery"];

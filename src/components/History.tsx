@@ -9,8 +9,9 @@ import { niceDate } from "../lib/dates";
 import { subjectColor, subjectName } from "../lib/stats";
 import { activeTopics, topicName } from "../lib/topics";
 import { testPercent } from "../lib/sessions";
+import { MASTERY_LEVELS, MASTERY_MAX } from "../lib/mastery";
 
-const MASTERY_HELP = ["Not started", "Seen it", "Understand examples", "Can solve standard problems", "Can solve hard problems", "Could teach it"];
+const MASTERY_HELP = MASTERY_LEVELS; // what each level 0–10 means
 
 /** All test results (read-only). New tests are entered in a study session. */
 export function TestResults() {
@@ -59,7 +60,7 @@ export function MasteryOverview() {
     <Panel title="Topic mastery">
       <p className="small muted" style={{ marginTop: 0 }}>
         Levels are set by your study sessions: automatically from tests, or by you when there was no test.
-        0 {MASTERY_HELP[0]} · 1 {MASTERY_HELP[1]} · 2 {MASTERY_HELP[2]} · 3 {MASTERY_HELP[3]} · 4 {MASTERY_HELP[4]} · 5 {MASTERY_HELP[5]}.
+        {MASTERY_HELP.map((label, level) => `${level} ${label}`).join(" · ")}.
       </p>
       <div className="tabs">
         {data.tracks.map((t) => (
@@ -79,8 +80,8 @@ export function MasteryOverview() {
                     <div className="truncate">{t.name}</div>
                     <div className="small muted">{source}{last && ` · ${niceDate(last.date)}`}</div>
                   </div>
-                  <div className="mastery" aria-label={`${t.name}: mastery ${t.mastery} of 5`}>
-                    {[1, 2, 3, 4, 5].map((v) => (
+                  <div className="mastery" aria-label={`${t.name}: mastery ${t.mastery} of ${MASTERY_MAX}`}>
+                    {Array.from({ length: MASTERY_MAX }, (_, i) => i + 1).map((v) => (
                       <span key={v} className={`mastery-dot ${t.mastery >= v ? "on" : ""}`} />
                     ))}
                   </div>

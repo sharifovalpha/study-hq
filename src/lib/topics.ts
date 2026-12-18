@@ -152,6 +152,16 @@ export function tidyData(input: AppData): AppData {
     delete data.settings.rivalNames;
     data.settings.rivalsVersion = 2;
   }
+  // Mastery scale 0–5 → 0–10 (once). Every rating and mastery goal ×2, so all
+  // scores stay exactly the same (3/5 = 6/10 = 60%).
+  if (data.settings.masteryScale !== 10) {
+    for (const topic of data.topics) {
+      topic.mastery = (topic.mastery ?? 0) * 2;
+      topic.masteryLog = (Array.isArray(topic.masteryLog) ? topic.masteryLog : []).map((e) => ({ ...e, value: e.value * 2 }));
+    }
+    for (const goal of data.goals) if (goal.metric === "mastery") goal.target *= 2;
+    data.settings.masteryScale = 10;
+  }
   for (const topic of data.topics) {
     if (!Array.isArray(topic.masteryLog)) topic.masteryLog = [];
     if (typeof topic.mastery !== "number") topic.mastery = 0;

@@ -36,6 +36,7 @@
 import type { AppData, Subject, TestResult, Topic } from "../types";
 import { monthEnd, monthStart, today } from "./dates";
 import { completionDate, expectedDays } from "./subjects";
+import { masteryPercent } from "./mastery";
 import { masteryOn, testPercent, testWeight, weightedTestAverage } from "./sessions";
 import { goalScore } from "./stats";
 
@@ -159,7 +160,7 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     const masteries = topics.map((t) => masteryOn(t, to));
     // Until you rate at least one topic in this subject, mastery is "no data" rather than 0.
     const rated = topics.some((t) => t.masteryLog.some((e) => e.date <= to));
-    const mastery = !rated ? null : (masteries.reduce((a, b) => a + b, 0) / topics.length) * 20;
+    const mastery = !rated ? null : masteryPercent(masteries.reduce((a, b) => a + b, 0) / topics.length);
 
     const targetHours = (subject.weeklyTargetHours * Math.max(0, expected)) / 7;
     let consistency: number | null;
@@ -191,7 +192,7 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
           ? null
           : toRating(weightedAverage([
               { value: topicResults, weight: 0.6 },
-              { value: m * 20, weight: 0.4 }
+              { value: masteryPercent(m), weight: 0.4 }
             ]));
       return { topic, rating: topicRating };
     });

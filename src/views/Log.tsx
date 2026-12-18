@@ -9,6 +9,7 @@ import { activeSubjects } from "../lib/subjects";
 import { PageHead, Panel, SubjectSelect } from "../components/ui";
 import TopicCombobox from "../components/TopicCombobox";
 import TimerPanel from "../components/TimerPanel";
+import { MASTERY_LEVELS, MASTERY_MAX } from "../lib/mastery";
 import { niceDate, today } from "../lib/dates";
 import { formatHours, subjectColor, subjectName } from "../lib/stats";
 import { activeTopics, findTopic, topicName } from "../lib/topics";
@@ -16,7 +17,7 @@ import {
   deleteSession, logSession, percentToMastery, testBasedMastery, testPercent, validateSession, TESTS_FOR_MASTERY
 } from "../lib/sessions";
 
-const MASTERY_HELP = ["Not started", "Seen it", "Understand examples", "Can solve standard problems", "Can solve hard problems", "Could teach it"];
+const MASTERY_HELP = MASTERY_LEVELS; // what each level 0–10 means
 
 export default function Log() {
   return (
@@ -75,7 +76,7 @@ function Sessions() {
     // Saves the session, its test (if any) and its mastery rating together.
     update((d) => { logSession(d, input); });
     const level = preview ? preview.level : manualMastery;
-    setSaved(`Saved · mastery ${level}/5${preview ? " (from tests)" : ""}`);
+    setSaved(`Saved · mastery ${level}/${MASTERY_MAX}${preview ? " (from tests)" : ""}`);
     setNote("");
     setTestText("");
     setManualMastery(null);
@@ -126,7 +127,7 @@ function Sessions() {
               <div className="mastery-auto">
                 {preview ? (
                   <>
-                    Mastery → <b>{preview.level}/5</b> ({MASTERY_HELP[preview.level]}), set automatically from
+                    Mastery → <b>{preview.level}/{MASTERY_MAX}</b> ({MASTERY_HELP[preview.level]}), set automatically from
                     {preview.count === 1 ? " this test" : ` your last ${preview.count} tests on this topic`}
                     {preview.count > 1 && <> (weighted average {Math.round(preview.average)}%)</>}.
                   </>
@@ -138,7 +139,7 @@ function Sessions() {
               <>
                 Mastery (required without a test){manualMastery !== null && <span> – {MASTERY_HELP[manualMastery]}</span>}
                 <div className="row" style={{ gap: 6 }}>
-                  {[0, 1, 2, 3, 4, 5].map((v) => (
+                  {Array.from({ length: MASTERY_MAX + 1 }, (_, v) => v).map((v) => (
                     <button type="button" key={v} title={MASTERY_HELP[v]} aria-pressed={manualMastery === v}
                       className={`btn small ${manualMastery === v ? "primary" : ""}`} onClick={() => setManualMastery(v)}>{v}</button>
                   ))}
@@ -155,7 +156,7 @@ function Sessions() {
         </form>
         <p className="small muted" style={{ marginBottom: 0 }}>
           With a test, mastery uses your last {TESTS_FOR_MASTERY} tests on the topic (longer sessions count more):
-          90%+ → 5 · 75% → 4 · 60% → 3 · 40% → 2 · below → 1.
+          your % rounded to the nearest 10 (85% → 9, 72% → 7).
         </p>
       </Panel>
       <Panel title="Recent sessions">

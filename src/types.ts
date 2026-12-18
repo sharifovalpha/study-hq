@@ -34,7 +34,7 @@ export interface Subject {
 /** One mastery rating of a topic. */
 export interface MasteryEntry {
   date: string;
-  /** 0–5 */
+  /** 0–10 */
   value: number;
   /** The study session this rating came from (missing for ratings made before sessions carried them). */
   sessionId?: ID;
@@ -42,12 +42,12 @@ export interface MasteryEntry {
   source?: "test" | "manual";
 }
 
-/** A topic inside a subject, e.g. "Eigenvalues". mastery is 0–5. */
+/** A topic inside a subject, e.g. "Eigenvalues". mastery is 0–10. */
 export interface Topic {
   id: ID;
   subjectId: ID;
   name: string;
-  /** Current mastery, 0 (not started) to 5 (could teach it). */
+  /** Current mastery, 0 (not started) to 10 (could teach it). */
   mastery: number;
   /** Every change to mastery, so past months can be scored fairly. */
   masteryLog: MasteryEntry[];
@@ -96,7 +96,7 @@ export interface Goal {
   title: string;
   subjectId?: ID;
   metric: GoalMetric;
-  /** hours: total hours. score: average test %. mastery: average topic mastery 0–5. */
+  /** hours: total hours. score: average test %. mastery: average topic mastery 0–10. */
   target: number;
   startDate: string;
   deadline: string;
@@ -133,6 +133,8 @@ export interface Settings {
   playerName: string;
   /** Your name in the race (Rivals page, trash talk, pop-ups). Missing = your player card name. */
   raceName?: string;
+  /** Mastery scale in use: 10. Missing = the old 0–5 scale (converted once on load). */
+  masteryScale?: number;
   /** Show a rival's trash talk when you open the app. Missing = on. */
   popups?: boolean;
   /**

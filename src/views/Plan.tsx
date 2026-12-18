@@ -138,7 +138,7 @@ function Goals() {
 
   const add = (e: FormEvent) => {
     e.preventDefault();
-    const fallback = metric === "hours" ? `${target} h of ${subjectName(data, subjectId)}` : metric === "score" ? `${target}% average in ${subjectName(data, subjectId)}` : `Mastery ${target}/5 in ${subjectName(data, subjectId)}`;
+    const fallback = metric === "hours" ? `${target} h of ${subjectName(data, subjectId)}` : metric === "score" ? `${target}% average in ${subjectName(data, subjectId)}` : `Mastery ${target}/10 in ${subjectName(data, subjectId)}`;
     update((d) => {
       d.goals.push({ id: uid(), title: title.trim() || fallback, subjectId: subjectId || undefined, metric, target, startDate: today(), deadline });
     });
@@ -155,10 +155,10 @@ function Goals() {
         </label>
         <label className="field">Subject <SubjectSelect value={subjectId} onChange={setSubjectId} allowNone noneLabel="All subjects" /></label>
         <label className="field">Measure
-          <select value={metric} onChange={(e) => { const m = e.target.value as GoalMetric; setMetric(m); setTarget(m === "hours" ? 20 : m === "score" ? 90 : 4); }}>
+          <select value={metric} onChange={(e) => { const m = e.target.value as GoalMetric; setMetric(m); setTarget(m === "hours" ? 20 : m === "score" ? 90 : 8); }}>
             <option value="hours">Hours studied</option>
             <option value="score">Average test %</option>
-            <option value="mastery">Avg topic mastery (0–5)</option>
+            <option value="mastery">Avg topic mastery (0–10)</option>
           </select>
         </label>
         <label className="field" style={{ maxWidth: 100 }}>Target

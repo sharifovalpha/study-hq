@@ -44,8 +44,8 @@ describe("weighting and conversion", () => {
     logSession(data, { ...base, minutes: 30, testPercent: 60 });
     expect(weightedTestAverage(data, data.tests)).toBeCloseTo(84);
   });
-  it("converts % to mastery with the agreed table", () => {
-    expect([95, 90, 89.9, 75, 74, 60, 59, 40, 39, 0].map(percentToMastery)).toEqual([5, 5, 4, 4, 3, 3, 2, 2, 1, 1]);
+  it("converts % to mastery: rounded to the nearest 10 (0–10 scale, at least 1)", () => {
+    expect([100, 95, 90, 89.9, 85, 75, 74, 60, 59, 40, 39, 0].map(percentToMastery)).toEqual([10, 10, 9, 9, 9, 8, 7, 6, 6, 4, 4, 1]);
   });
 });
 
@@ -54,7 +54,7 @@ describe("automatic mastery", () => {
     const { data, calc, base } = setup();
     logSession(data, { ...base, testPercent: 92, manualMastery: 1 });
     const topic = findTopic(data, calc.id, "Integration")!;
-    expect(topic.mastery).toBe(5);
+    expect(topic.mastery).toBe(9); // 92% → 9
     expect(topic.masteryLog.slice(-1)[0].source).toBe("test");
   });
 
@@ -64,7 +64,7 @@ describe("automatic mastery", () => {
     logSession(data, { ...base, date: "2026-12-02", testPercent: 80 });
     logSession(data, { ...base, date: "2026-12-03", testPercent: 80 });
     logSession(data, { ...base, date: "2026-12-04", testPercent: 80 });
-    expect(findTopic(data, calc.id, "Integration")!.mastery).toBe(4); // 80% → 4, the 10% no longer counts
+    expect(findTopic(data, calc.id, "Integration")!.mastery).toBe(8); // 80% → 8, the 10% no longer counts
   });
 
   it("uses your own pick when there is no test", () => {
@@ -78,7 +78,7 @@ describe("automatic mastery", () => {
   it("creates a new topic when needed", () => {
     const { data, calc, base } = setup();
     logSession(data, { ...base, topicText: "Taylor series", testPercent: 65 });
-    expect(findTopic(data, calc.id, "taylor series")!.mastery).toBe(3);
+    expect(findTopic(data, calc.id, "taylor series")!.mastery).toBe(7); // 65% → 7
   });
 });
 
@@ -87,7 +87,7 @@ describe("deleteSession", () => {
     const { data, calc, base } = setup();
     logSession(data, { ...base, date: "2026-12-01", manualMastery: 2 });
     const id = logSession(data, { ...base, date: "2026-12-02", testPercent: 95 });
-    expect(findTopic(data, calc.id, "Integration")!.mastery).toBe(5);
+    expect(findTopic(data, calc.id, "Integration")!.mastery).toBe(10); // 95% → 10
     deleteSession(data, id);
     expect(findTopic(data, calc.id, "Integration")!.mastery).toBe(2);
     expect(data.tests.length).toBe(0);

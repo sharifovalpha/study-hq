@@ -7,7 +7,7 @@
 //
 // Automatic mastery uses your last 3 tests on that topic (so one lucky or
 // unlucky test can't swing it), weighted by how long each session was:
-//   90%+ → 5   75–89% → 4   60–74% → 3   40–59% → 2   below 40% → 1
+//   your test % rounded to the nearest 10: 85% → 9, 72% → 7, 100% → 10 (minimum 1)
 //
 // Functions whose first argument is `draft` CHANGE the data; only call them
 // inside update((draft) => …) so the change is saved and synced.
@@ -16,6 +16,7 @@
 import type { AppData, TestResult, Topic } from "../types";
 import { uid } from "./id";
 import { resolveTopic } from "./topics";
+import { MASTERY_MAX } from "./mastery";
 
 /** Tests entered before sessions carried tests have no minutes; each counts as this many. */
 export const LEGACY_TEST_MINUTES = 60;
@@ -50,13 +51,10 @@ export function weightedTestAverage(data: AppData, tests: TestResult[]): number 
   return weights === 0 ? null : sum / weights;
 }
 
-/** The conversion table from test % to a mastery level (1–5). */
+/** From test % to a mastery level (1–10): the % rounded to the nearest 10. */
 export function percentToMastery(percent: number): number {
-  if (percent >= 90) return 5;
-  if (percent >= 75) return 4;
-  if (percent >= 60) return 3;
-  if (percent >= 40) return 2;
-  return 1;
+  // Round to the nearest 10% and use that as the level (0–10 scale), at least 1.
+  return Math.max(1, Math.min(MASTERY_MAX, Math.round(percent / 10)));
 }
 
 /**
@@ -82,7 +80,7 @@ export function testBasedMastery(
 }
 
 /**
- * A topic's mastery (0–5) as it was on a given date: the most recent rating on
+ * A topic's mastery (0–10) as it was on a given date: the most recent rating on
  * or before that date. Looks at the dates, not the order entries were added,
  * so a session you log for an earlier day lands in the right place.
  * (Same date → the entry added later wins.)
@@ -107,7 +105,7 @@ export interface SessionInput {
   note?: string;
   /** Test result in %, or null if there was no test. */
   testPercent: number | null;
-  /** Your own 0–5 rating. Only used when there is no test. */
+  /** Your own 0–10 rating. Only used when there is no test. */
   manualMastery: number | null;
 }
 
@@ -119,7 +117,7 @@ export function validateSession(input: SessionInput): string | null {
   if (input.testPercent !== null && (input.testPercent < 0 || input.testPercent > 100 || Number.isNaN(input.testPercent)))
     return "Test result must be a percentage from 0 to 100.";
   if (input.testPercent === null && input.manualMastery === null)
-    return "Pick a mastery level (0–5), or enter a test result to set it automatically.";
+    return "Pick a mastery level (0–10), or enter a test result to set it automatically.";
   return null;
 }
 
