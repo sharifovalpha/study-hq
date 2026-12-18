@@ -1,9 +1,10 @@
 // Stats: how your time and results are trending.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStore } from "../store/StoreContext";
 import { PageHead, Panel, ProgressBar } from "../components/ui";
+import { MasteryOverview, TestResults } from "../components/History";
 import { addDays, monthEnd, monthKey, monthStart, niceDate, today } from "../lib/dates";
 import { formatHours, hoursBetween, streak, weeklyHoursByTrack } from "../lib/stats";
 import { expectedDays, isActiveOn } from "../lib/subjects";
@@ -12,6 +13,7 @@ const tooltipStyle = { background: "#131c31", border: "1px solid #26324d", borde
 
 export default function Stats() {
   const { data } = useStore();
+  const [history, setHistory] = useState<"tests" | "mastery">("tests");
   const weekly = useMemo(() => weeklyHoursByTrack(data, 8), [data]);
   const m = monthKey(today());
 
@@ -101,6 +103,13 @@ export default function Stats() {
           </Panel>
         </div>
       </div>
+
+      {/* History: every test result, and each topic's current level. */}
+      <div className="tabs" style={{ marginTop: 16 }}>
+        <button className={history === "tests" ? "active" : ""} onClick={() => setHistory("tests")}>Test results</button>
+        <button className={history === "mastery" ? "active" : ""} onClick={() => setHistory("mastery")}>Topic mastery</button>
+      </div>
+      {history === "tests" ? <TestResults /> : <MasteryOverview />}
     </>
   );
 }
