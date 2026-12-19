@@ -68,6 +68,8 @@ def curve(d, o, g, x, r, a0, a1, a, strong, lw):
             dashed(d, pts, mix(DIM, (0.9 if strong else 0.6) * a), max(1, lw // 2 + (1 if strong else 0)), 12)
 
 def frame(t):
+    global YAW
+    YAW = math.radians(-24 + 52 * seg(t, 17.4, 21.0))     # camera orbits round the finished stack
     img = Image.new('RGB', (W * SS, H * SS), BG)
     glow = Image.new('RGB', img.size, (0, 0, 0))
     over = Image.new('RGBA', img.size, (0, 0, 0, 0))
@@ -94,7 +96,6 @@ def frame(t):
         q = Q(1, 1); d.line([(q[0], q[1] - 8 * SS), (q[0], q[1] + 8 * SS)], fill=c, width=lw); d.text((q[0] + 16 * SS, q[1] + 28 * SS), '1', font=FI, fill=c, anchor='mm')
     if ln > 0:                                           # the spin line y = -1
         dashed(d, [Q(-0.3, 0), Q(1.5, 0)], mix((230, 200, 140), ln), lw, 14)
-        q = Q(1.5, 0); o.text((q[0] + 14 * SS, q[1]), 'y = −1', font=FI, fill=(230, 200, 140, int(255 * ln * (1 - seg(t, 3.6, 4.2)))), anchor='lm') if t < 4.2 else None
 
     xs = np.linspace(0, 1, 60)
     if wire > 0 and th == 0:
@@ -150,17 +151,20 @@ def frame(t):
 
     if stack > 0:                                        # stack of thin washers (R = x^2 + 1, r = 1)
         dx = 1.0 / nd
-        for i in range(nd):
+        big_far = math.sin(YAW) < 0                      # larger x is farther from the camera
+        for i in (range(nd - 1, -1, -1) if big_far else range(nd)):
             x0, x1 = i * dx, (i + 1) * dx; Rw = F((x0 + x1) / 2)
-            back = [Q(x0, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
-            front = [Q(x1, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
-            hl = [Q(x1, math.cos(u), math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
+            xf, xn = (x1, x0) if big_far else (x0, x1)
+            back = [Q(xf, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
+            front = [Q(xn, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
+            hl = [Q(xn, math.cos(u), math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
+            shade = i % 2
             pts = np.array(back + front); hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
             hb = np.array(hl); bx = (int(hb[:, 0].min()) - 2, int(hb[:, 1].min()) - 2, int(hb[:, 0].max()) + 3, int(hb[:, 1].max()) + 3)
             keep_img, keep_glow = img.crop(bx), glow.crop(bx)
-            d.polygon(hull, fill=mix((20, 34, 70), stack)); g.polygon(hull, fill=(0, 0, 0))
+            d.polygon(hull, fill=mix(((22, 60, 96), (16, 42, 72))[shade], stack)); g.polygon(hull, fill=(0, 0, 0))
             d.line(hull + [hull[0]], fill=mix(DIM, stack), width=max(1, lw // 2 + 1))
-            d.polygon(front, fill=mix((26, 44, 88), stack))
+            d.polygon(front, fill=mix(((40, 96, 150), (30, 70, 118))[shade], stack))
             hm = Image.new('L', (bx[2] - bx[0], bx[3] - bx[1]), 0)
             ImageDraw.Draw(hm).polygon([(p[0] - bx[0], p[1] - bx[1]) for p in hl], fill=255)
             img.paste(keep_img, bx[:2], hm); glow.paste(keep_glow, bx[:2], hm)
@@ -168,12 +172,27 @@ def frame(t):
             d.line(front, fill=mix(CY, stack), width=thin); d.line(hl, fill=mix(VIO, stack), width=max(1, thin - SS // 2))
             g.line(front, fill=mix(CY, 0.4 * stack), width=lw * 3)
 
+    if th > 0 or stack > 0:                              # keep the axes: hidden parts dashed
+        AMB = (240, 200, 120)
+        def axline(r, col, w):
+            o.line([Q(-0.3, r), Q(0, r)], fill=col, width=w); o.line([Q(1, r), Q(1.5, r)], fill=col, width=w)
+            dashed(o, [Q(0, r), Q(1, r)], col, max(1, w - SS), 10)
+        axline(1, AXC + (200,), lw)
+        axline(0, AMB + (255,), lw + SS)
+        A = max(0.25, th) if t < 7.6 else 1.75 * math.pi  # rotation arrow round the spin line
+        arc = [Q(-0.2, 0.42 * math.cos(u), 0.42 * math.sin(u)) for u in np.linspace(0, A, 40)]
+        o.line(arc, fill=WH + (235,), width=lw)
+        (ax0, ay0), (ax1, ay1) = arc[-2], arc[-1]; L = math.hypot(ax1 - ax0, ay1 - ay0) or 1
+        ux, uy = (ax1 - ax0) / L, (ay1 - ay0) / L
+        o.polygon([(ax1 + ux * 14 * SS, ay1 + uy * 14 * SS), (ax1 - uy * 9 * SS, ay1 + ux * 9 * SS), (ax1 + uy * 9 * SS, ay1 - ux * 9 * SS)], fill=WH + (235,))
+    if ln > 0:
+        q = Q(1.5, 0); o.text((q[0] + 14 * SS, q[1]), 'y = \u2212' + '1', font=FI, fill=(240, 200, 120, int(255 * ln)), anchor='lm', stroke_width=3 * SS, stroke_fill=BG + (int(255 * ln),))
     gl = np.asarray(glow.filter(ImageFilter.GaussianBlur(9 * SS))).astype(int)
     base = Image.fromarray(np.clip(np.asarray(img).astype(int) + gl, 0, 255).astype(np.uint8)).convert('RGBA')
     base.alpha_composite(over)
     return base.convert('RGB').resize((W, H), Image.LANCZOS)
 
-DUR = 20.0
+DUR = 23.0
 if __name__ == '__main__':
     out = sys.argv[1]
     if len(sys.argv) > 2:
