@@ -1,24 +1,29 @@
 """Turn a photo of handwritten notes into glowing ink on the dark video background.
-usage: ink.py in.jpg out.png rot [keep=x0,y0,x1,y1] [erase=x0,y0,x1,y1 ...] [grid]
+usage: ink.py in.jpg out.png rot [keep=x0,y0,x1,y1] [erase=x0,y0,x1,y1 ...] [grid] [rel]
 Boxes are fractions of the rotated image. Output is cropped to the keep box."""
 import sys, numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 src, dst, rot = sys.argv[1], sys.argv[2], int(sys.argv[3])
-keep=None; erase=[]; grid=False
+keep=None; erase=[]; grid=False; rel=False
 despeck=None
 for a in sys.argv[4:]:
     if a.startswith('despeck='): despeck=[float(v) for v in a[8:].split(',')]
     if a.startswith('keep='): keep=[float(v) for v in a[5:].split(',')]
     elif a.startswith('erase='): erase.append([float(v) for v in a[6:].split(',')])
     elif a=='grid': grid=True
+    elif a=='rel': rel=True        # judge ink relative to local paper brightness (pages with shadows)
 im=Image.open(src).convert('RGB').rotate(rot,expand=True)
 a=np.asarray(im).astype(float)
 g=a.min(axis=2)
 bg=np.asarray(Image.fromarray(g.astype(np.uint8)).filter(ImageFilter.GaussianBlur(25))).astype(float)
-d=np.clip((bg-g-35)/45,0,1)
-blu=np.clip((a[...,2]-a[...,0]-15)/30,0,1)
+diff=(bg-g)/np.maximum(bg,30)*200 if rel else bg-g
+d=np.clip((diff-35)/45,0,1)
+bd=a[...,2]-a[...,0]
+if rel: bd=bd/np.maximum(bg,30)*200   # grid is fainter in shadow too
+blu=np.clip((bd-15)/30,0,1)
 d=d*(1-blu)
 d=np.clip((d-0.06)/0.94,0,1)   # drop faint paper noise
+if rel: d=np.clip((d-0.3)/0.7,0,1)   # shadowed grid lines are faint; real ink is not
 # kill the wood desk / dark shadows: real ink is thin, so drop big dark blobs
 H,W=d.shape
 for x0,y0,x1,y1 in erase: d[int(y0*H):int(y1*H), int(x0*W):int(x1*W)]=0
