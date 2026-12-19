@@ -67,6 +67,8 @@ def curve(d, o, g, x, r, a0, a1, a, strong, lw):
             dashed(d, pts, mix(DIM, (0.9 if strong else 0.6) * a), max(1, lw // 2 + (1 if strong else 0)), 12)
 
 def frame(t):
+    global YAW
+    YAW = math.radians(-24 + 56 * seg(t, 16.0, 19.4))     # camera orbit at the end
     img = Image.new('RGB', (W * SS, H * SS), BG)
     glow = Image.new('RGB', img.size, (0, 0, 0))
     over = Image.new('RGBA', img.size, (0, 0, 0, 0))
@@ -167,18 +169,19 @@ def frame(t):
     # stack of thin disks (each slab a short cylinder of radius y at its middle)
     if stack > 0:
         dx = HH / nd
-        for i in range(nd):
+        far = math.sin(YAW) < 0                    # larger x is farther: paint far -> near
+        for i in (range(nd - 1, -1, -1) if far else range(nd)):
             x0, x1 = i * dx, (i + 1) * dx
             r = rad((x0 + x1) / 2)
-            back, front = ring(x0, r, n=48), ring(x1, r, n=48)
+            back, front = (ring(x1, r, n=48), ring(x0, r, n=48)) if far else (ring(x0, r, n=48), ring(x1, r, n=48))
             pts = np.array(back + front)
             hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
-            d.polygon(hull, fill=mix((20, 34, 70), stack))
+            d.polygon(hull, fill=mix(((22, 60, 96), (16, 42, 72))[i % 2], stack))
             g.polygon(hull, fill=(0, 0, 0))
             d.line(hull + [hull[0]], fill=mix(DIM, stack), width=max(1, lw // 2 + 1))
             hot = False
             col = GOLD if hot else CY
-            d.polygon(front, fill=mix((26, 44, 88) if not hot else (120, 92, 40), stack))
+            d.polygon(front, fill=mix(((40, 96, 150), (30, 70, 118))[i % 2] if not hot else (120, 92, 40), stack))
             d.line(front, fill=mix(col, stack), width=lw if nd <= 12 else max(1, lw // 2 + 1))
             g.line(front, fill=mix(col, 0.4 * stack), width=lw * 3)
 
@@ -187,7 +190,7 @@ def frame(t):
     base.alpha_composite(over)
     return base.convert('RGB').resize((W, H), Image.LANCZOS)
 
-DUR = 17.0
+DUR = 20.0
 if __name__ == '__main__':
     out = sys.argv[1]
     if len(sys.argv) > 2:

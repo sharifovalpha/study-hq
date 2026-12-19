@@ -92,7 +92,7 @@ def frame(t):
     diag = seg(t, 2.8, 3.4) * (1 - seg(t, 6.0, 6.6))
     FLIP[0] = math.pi * seg(t, 3.6, 5.8)
     tilt = seg(t, 6.2, 7.2)
-    CAM[0], CAM[1] = math.radians(-24) * tilt, math.radians(14) * tilt
+    CAM[0], CAM[1] = math.radians(-24) * tilt + math.radians(56) * seg(t, 19.2, 22.6), math.radians(14) * tilt
     OYP[0] = 760 - 160 * seg(t, 5.0, 7.2)
     th = 2 * math.pi * seg(t, 7.6, 11.2)
     sl = seg(t, 11.6, 12.4); lab = seg(t, 12.4, 13.2)
@@ -169,13 +169,14 @@ def frame(t):
 
     if stack > 0:
         dy = 4.0 / nd
-        for i in range(nd):
+        far = math.sin(CAM[0]) < 0                 # larger y is farther: paint far -> near
+        for i in (range(nd - 1, -1, -1) if far else range(nd)):
             y0, y1 = i * dy, (i + 1) * dy; r = math.sqrt((y0 + y1) / 2) * K
-            back, front = ring(y0 * K, r, n=48), ring(y1 * K, r, n=48)
+            back, front = (ring(y1 * K, r, n=48), ring(y0 * K, r, n=48)) if far else (ring(y0 * K, r, n=48), ring(y1 * K, r, n=48))
             pts = np.array(back + front); hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
-            d.polygon(hull, fill=mix((20, 34, 70), stack)); g.polygon(hull, fill=(0, 0, 0))
+            d.polygon(hull, fill=mix(((22, 60, 96), (16, 42, 72))[i % 2], stack)); g.polygon(hull, fill=(0, 0, 0))
             d.line(hull + [hull[0]], fill=mix(DIM, stack), width=max(1, lw // 2 + 1))
-            d.polygon(front, fill=mix((26, 44, 88), stack))
+            d.polygon(front, fill=mix(((40, 96, 150), (30, 70, 118))[i % 2], stack))
             d.line(front, fill=mix(CY, stack), width=lw if nd <= 12 else max(1, lw // 2 + 1))
             g.line(front, fill=mix(CY, 0.4 * stack), width=lw * 3)
 
@@ -184,7 +185,7 @@ def frame(t):
     base.alpha_composite(over)
     return base.convert('RGB').resize((W, H), Image.LANCZOS)
 
-DUR = 20.0
+DUR = 23.0
 if __name__ == '__main__':
     out = sys.argv[1]
     if len(sys.argv) > 2:

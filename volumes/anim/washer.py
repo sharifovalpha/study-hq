@@ -83,6 +83,8 @@ def curve(d, o, g, x, r, a0, a1, a, strong, lw, COL=None, DCOL=None):
             dashed(d, pts, mix(DCOL, (0.9 if strong else 0.6) * a), max(1, lw // 2 + (1 if strong else 0)), 12)
 
 def frame(t):
+    global YAW
+    YAW = math.radians(-24 + 56 * seg(t, 17.0, 20.4))     # camera orbit at the end
     img = Image.new('RGB', (W * SS, H * SS), BG)
     glow = Image.new('RGB', img.size, (0, 0, 0))
     over = Image.new('RGBA', img.size, (0, 0, 0, 0))
@@ -174,18 +176,20 @@ def frame(t):
     # stack of thin washers
     if stack > 0:
         dx = (XB - XA) / nd
-        for i in range(nd):
+        far = math.sin(YAW) < 0                    # larger x is farther: paint far -> near
+        for i in (range(nd - 1, -1, -1) if far else range(nd)):
             x0, x1 = XA + i * dx, XA + (i + 1) * dx; xm = (x0 + x1) / 2
             Rw, rw = F(xm), G(xm)
-            back = [Q(x0, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
-            front = [Q(x1, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
-            hole = [Q(x1, rw * math.cos(u), rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
+            xf, xn = (x1, x0) if far else (x0, x1)
+            back = [Q(xf, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
+            front = [Q(xn, Rw * math.cos(u), Rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
+            hole = [Q(xn, rw * math.cos(u), rw * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 48)]
             pts = np.array(back + front); hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
             hb = np.array(hole); bx = (int(hb[:, 0].min()) - 2, int(hb[:, 1].min()) - 2, int(hb[:, 0].max()) + 3, int(hb[:, 1].max()) + 3)
             keep_img, keep_glow = img.crop(bx), glow.crop(bx)          # what shows through the hole
-            d.polygon(hull, fill=mix((20, 34, 70), stack)); g.polygon(hull, fill=(0, 0, 0))
+            d.polygon(hull, fill=mix(((22, 60, 96), (16, 42, 72))[i % 2], stack)); g.polygon(hull, fill=(0, 0, 0))
             d.line(hull + [hull[0]], fill=mix(DIM, stack), width=max(1, lw // 2 + 1))
-            d.polygon(front, fill=mix((26, 44, 88), stack))
+            d.polygon(front, fill=mix(((40, 96, 150), (30, 70, 118))[i % 2], stack))
             hm = Image.new('L', (bx[2] - bx[0], bx[3] - bx[1]), 0)
             ImageDraw.Draw(hm).polygon([(p[0] - bx[0], p[1] - bx[1]) for p in hole], fill=255)
             img.paste(keep_img, bx[:2], hm); glow.paste(keep_glow, bx[:2], hm)
@@ -198,7 +202,7 @@ def frame(t):
     base.alpha_composite(over)
     return base.convert('RGB').resize((W, H), Image.LANCZOS)
 
-DUR = 19.0
+DUR = 21.0
 if __name__ == '__main__':
     out = sys.argv[1]
     if len(sys.argv) > 2:

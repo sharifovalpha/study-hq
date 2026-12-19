@@ -37,6 +37,8 @@ def arc(a, upto=1.0, n=90):
 def mix(c, a): return tuple(int(BG[i] + (c[i] - BG[i]) * a) for i in range(3))
 
 def frame(t):
+    global YAW
+    YAW = math.radians(-24 + 56 * seg(t, 17.5, 20.9))     # camera orbit at the end
     img = Image.new('RGB', (W * SS, H * SS), BG)
     glow = Image.new('RGB', img.size, (0, 0, 0))
     over = Image.new('RGBA', img.size, (0, 0, 0, 0))
@@ -116,16 +118,17 @@ def frame(t):
 
     if stack > 0:
         dx = 2 * R / nd
-        for i in range(nd):
+        far = math.sin(YAW) < 0                    # larger x is farther: paint far -> near
+        for i in (range(nd - 1, -1, -1) if far else range(nd)):
             x0, x1 = -R + i * dx, -R + (i + 1) * dx
             r = rad((x0 + x1) / 2)
-            back, front = ring(x0, r, n=48), ring(x1, r, n=48)
+            back, front = (ring(x1, r, n=48), ring(x0, r, n=48)) if far else (ring(x0, r, n=48), ring(x1, r, n=48))
             pts = np.array(back + front)
             hull = [tuple(pts[k]) for k in ConvexHull(pts).vertices]
-            d.polygon(hull, fill=mix((20, 34, 70), stack))
+            d.polygon(hull, fill=mix(((22, 60, 96), (16, 42, 72))[i % 2], stack))
             g.polygon(hull, fill=(0, 0, 0))
             d.line(hull + [hull[0]], fill=mix(DIM, stack), width=max(1, lw // 2 + 1))
-            d.polygon(front, fill=mix((26, 44, 88), stack))
+            d.polygon(front, fill=mix(((40, 96, 150), (30, 70, 118))[i % 2], stack))
             d.line(front, fill=mix(CY, stack), width=lw if nd <= 12 else max(1, lw // 2 + 1))
             g.line(front, fill=mix(CY, 0.4 * stack), width=lw * 3)
 
