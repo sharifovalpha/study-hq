@@ -4,13 +4,15 @@ Boxes are fractions of the rotated image. Output is cropped to the keep box."""
 import sys, numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 src, dst, rot = sys.argv[1], sys.argv[2], int(sys.argv[3])
-keep=None; erase=[]; grid=False; rel=False
+keep=None; erase=[]; grid=False; rel=False; maskout=None; maskin=None
 despeck=None
 for a in sys.argv[4:]:
     if a.startswith('despeck='): despeck=[float(v) for v in a[8:].split(',')]
     if a.startswith('keep='): keep=[float(v) for v in a[5:].split(',')]
     elif a.startswith('erase='): erase.append([float(v) for v in a[6:].split(',')])
     elif a=='grid': grid=True
+    elif a.startswith('maskout='): maskout=a[8:]   # save the ink mask (before glow) for hand edits
+    elif a.startswith('maskin='): maskin=a[7:]     # use an edited ink mask instead
     elif a=='rel': rel=True        # judge ink relative to local paper brightness (pages with shadows)
 im=Image.open(src).convert('RGB').rotate(rot,expand=True)
 a=np.asarray(im).astype(float)
@@ -34,6 +36,8 @@ if despeck:   # drop small isolated blobs inside a box (page-edge specks): x0,y0
     x0,y0,x1,y1,mx=despeck; r=(slice(int(y0*H),int(y1*H)),slice(int(x0*W),int(x1*W)))
     lab,n=ndimage.label(d>0.15); sizes=ndimage.sum(np.ones_like(d),lab,range(n+1))
     small=(sizes<mx)[lab]; sub=d[r]; sub[small[r]]=0
+if maskout: Image.fromarray((d*255).astype(np.uint8)).save(maskout)
+if maskin: d=np.asarray(Image.open(maskin).convert('L')).astype(float)/255
 mask=Image.fromarray((d*255).astype(np.uint8))
 glow=np.asarray(mask.filter(ImageFilter.GaussianBlur(6))).astype(float)/255
 bgc=np.array([10,16,38.]); ink=np.array([235,245,255.]); gc=np.array([80,200,255.])
