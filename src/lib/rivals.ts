@@ -21,7 +21,7 @@
 // this code.
 // ---------------------------------------------------------------------------
 
-import { ratingPoints } from "./mastery";
+import { ratingPoints, SESSION_POINTS_FROM } from "./mastery";
 import type { AppData } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { hoursOn } from "./stats";
@@ -67,10 +67,19 @@ const EFFICIENCY_LEVELS = [0.75, 0.9, 1.0, 1.15, 1.35];
 
 /**
  * Base learning rate: mastery points gained per hour of study for an
- * "average" version of you. Rough starting value; can be tuned once real
- * data shows how fast you actually gain mastery.
+ * "average" version of you. Rough values; can be tuned once real data shows
+ * how fast you actually gain mastery.
+ * - Before 20 Dec 2026 (old rules: topic level gained): 0.6 per hour.
+ * - From then (session points): a Medium session (~1 h of material) rated
+ *   about 8–10 earns ~7–10 pts, ~half of that when self-rated → ~5 per hour.
  */
-export const BASE_MASTERY_PER_HOUR = 0.6; // levels per hour on the 0–10 scale (0.3 on the old 0–5 scale)
+export const BASE_MASTERY_PER_HOUR = 0.6;
+export const BASE_SESSION_POINTS_PER_HOUR = 5;
+
+/** The base rate that applies on a date. */
+export function baseRateOn(date: string): number {
+  return date < SESSION_POINTS_FROM ? BASE_MASTERY_PER_HOUR : BASE_SESSION_POINTS_PER_HOUR;
+}
 
 // Shuffles are worked out once per seed and remembered (they're used thousands of times).
 const efficiencyCache = new Map<string, number[]>();
@@ -96,16 +105,16 @@ export function rivalMasteryFor(seed: string, id: RivalId, date: string, hours: 
   const v = rand(seed, id, "learn2", date);
   const normal = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   const luck = Math.exp(0.35 * normal - 0.35 ** 2 / 2);
-  return hours * BASE_MASTERY_PER_HOUR * rivalEfficiency(seed, id) * luck;
+  return hours * baseRateOn(date) * rivalEfficiency(seed, id) * luck;
 }
 
 /**
- * Your mastery gained per day, from your topic ratings.
- * Each rating counts as the change from that topic's previous level, in
- * points (see ratingPoints: from 20 Dec 2026, higher levels are worth more and
- * bigger topics count more; older ratings keep their old points). Drops count as minus. Ratings set by a test
- * count fully; self-ratings (and older ratings without a source) count half,
- * because they're easy to inflate.
+ * Your mastery gained per day, from your ratings.
+ * From 20 Dec 2026 every session earns its own points (see ratingPoints in
+ * mastery.ts): levelPoints(rating) × size of material covered. Older ratings
+ * keep their old points: the change from the topic's previous level (drops =
+ * minus). Ratings set by a test count fully; self-ratings (and older ratings
+ * without a source) count half, because they're easy to inflate.
  */
 export function yourMasteryGains(data: AppData): Map<string, number> {
   const gains = new Map<string, number>();
@@ -115,7 +124,7 @@ export function yourMasteryGains(data: AppData): Map<string, number> {
     let previous = 0;
     for (const e of entries) {
       const weight = e.source === "test" ? 1 : 0.5;
-      const points = ratingPoints(topic, previous, e.value, e.date) * weight;
+      const points = ratingPoints(e.value, previous, e.date, e.size) * weight;
       gains.set(e.date, (gains.get(e.date) ?? 0) + points);
       previous = e.value;
     }

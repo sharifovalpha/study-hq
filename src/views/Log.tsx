@@ -9,7 +9,7 @@ import { activeSubjects } from "../lib/subjects";
 import { PageHead, Panel, SubjectSelect } from "../components/ui";
 import TopicCombobox from "../components/TopicCombobox";
 import TimerPanel from "../components/TimerPanel";
-import { MASTERY_LEVELS, MASTERY_MAX, TOPIC_SIZES, type TopicSize } from "../lib/mastery";
+import { MASTERY_LEVELS, MASTERY_MAX, SESSION_SIZES, type SessionSize } from "../lib/mastery";
 import { niceDate, today } from "../lib/dates";
 import { formatHours, subjectColor, subjectName } from "../lib/stats";
 import { activeTopics, findTopic, topicName } from "../lib/topics";
@@ -42,8 +42,8 @@ function Sessions() {
   const [manualMastery, setManualMastery] = useState<number | null>(null);
   const [saved, setSaved] = useState("");
   const [fromTimer, setFromTimer] = useState(false);
-  // Size for a topic you're creating now (existing topics keep theirs; change it in Settings).
-  const [newSize, setNewSize] = useState<TopicSize>("medium");
+  // How much material this session covered (bigger = more mastery points).
+  const [size, setSize] = useState<SessionSize>("medium");
 
   // "Log 47 min" on the timer: fill in the minutes and date, then let you add the rest.
   const logFromTimer = (mins: number, startedOn: string) => {
@@ -61,7 +61,6 @@ function Sessions() {
   const hasTest = testText.trim() !== "";
   const percent = hasTest ? Number(testText) : null;
   const topic = findTopic(data, subjectId, topicText);
-  const isNewTopic = topicText.trim() !== "" && !topic;
 
   // Preview of the automatic mastery: last 3 tests on this topic + this one.
   const preview =
@@ -73,7 +72,7 @@ function Sessions() {
 
   const add = (e: FormEvent) => {
     e.preventDefault();
-    const input = { subjectId, topicText, date, minutes, note, testPercent: percent, manualMastery, newTopicSize: newSize };
+    const input = { subjectId, topicText, date, minutes, note, testPercent: percent, manualMastery, size };
     const error = validateSession(input);
     if (error) return alert(error);
     // Saves the session, its test (if any) and its mastery rating together.
@@ -84,7 +83,7 @@ function Sessions() {
     setTestText("");
     setManualMastery(null);
     setFromTimer(false);
-    setNewSize("medium");
+    setSize("medium");
   };
 
   const remove = (id: string) => {
@@ -112,15 +111,14 @@ function Sessions() {
           <label className="field">Topic (required)
             <TopicCombobox subjectId={subjectId} value={topicText} onChange={setTopicText} placeholder="Type or pick a topic" />
           </label>
-          {isNewTopic && (
-            <label className="field">New topic size
-              <select value={newSize} onChange={(e) => setNewSize(e.target.value as TopicSize)}>
-                {TOPIC_SIZES.map((z) => (
-                  <option key={z.id} value={z.id}>{z.label} ×{z.multiplier} · {z.example}</option>
-                ))}
-              </select>
-            </label>
-          )}
+          <label className="field">Material covered
+            <select value={size} onChange={(e) => setSize(e.target.value as SessionSize)}
+              title="How much material this session got through (not how long it took). Bigger = more mastery points.">
+              {SESSION_SIZES.map((z) => (
+                <option key={z.id} value={z.id}>{z.label} ×{z.multiplier} · {z.example}</option>
+              ))}
+            </select>
+          </label>
           <label className="field">Date <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
           <label className="field">Minutes <input type="number" min={1} step={1} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
           <div className="row" style={{ flexBasis: "100%", gap: 6 }}>
@@ -169,7 +167,8 @@ function Sessions() {
         </form>
         <p className="small muted" style={{ marginBottom: 0 }}>
           With a test, mastery uses your last {TESTS_FOR_MASTERY} tests on the topic (longer sessions count more):
-          your % rounded to the nearest 10 (85% → 9, 72% → 7).
+          your % rounded to the nearest 10 (85% → 9, 72% → 7). Material covered = how much content the session got
+          through, not how long it took: a Large session earns 2× the points of a Medium one.
         </p>
       </Panel>
       <Panel title="Recent sessions">
@@ -187,6 +186,7 @@ function Sessions() {
                     {niceDate(s.date)}
                     {test && ` · test ${Math.round(testPercent(test))}%`}
                     {rating && ` · mastery ${rating.value}${rating.source === "test" ? " (auto)" : ""}`}
+                    {rating?.size && rating.size !== "medium" && ` · ${rating.size}`}
                     {s.note && ` · ${s.note}`}
                   </div>
                 </div>

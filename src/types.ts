@@ -4,7 +4,7 @@
 // Dates are stored as "YYYY-MM-DD" strings so they are easy to compare.
 // ---------------------------------------------------------------------------
 
-import type { TopicSize } from "./lib/mastery";
+import type { SessionSize } from "./lib/mastery";
 
 export type ID = string;
 
@@ -42,6 +42,8 @@ export interface MasteryEntry {
   sessionId?: ID;
   /** "test" = worked out from your test results; "manual" = you picked it. Missing = older rating. */
   source?: "test" | "manual";
+  /** How much material the session covered (from 20 Dec 2026). Missing = medium. */
+  size?: SessionSize;
 }
 
 /** A topic inside a subject, e.g. "Eigenvalues". mastery is 0–10. */
@@ -60,13 +62,6 @@ export interface Topic {
    * Hidden from suggestions and scores, but its name stays in your history.
    */
   archived?: boolean;
-  /** How much material it is, from the start. Bigger topics are worth more mastery points. Missing = "medium". */
-  size?: TopicSize;
-  /**
-   * Later size changes (made in Settings), each counting from its date onward,
-   * so changing a size never changes points you already earned.
-   */
-  sizeChanges?: { date: string; size: TopicSize }[];
 }
 
 export type MaterialKind = "link" | "youtube" | "file";

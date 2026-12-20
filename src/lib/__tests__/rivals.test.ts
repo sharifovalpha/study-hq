@@ -1,10 +1,10 @@
 // Automatic checks for the unpredictable rivals and their trash talk. Run with: npm test
-import { FAIR_POINTS_FROM, TOPIC_SIZES, levelPoints, setTopicSize, sizeMultiplier, sizeOn } from "../mastery";
+import { SESSION_POINTS_FROM, SESSION_SIZES, levelPoints, ratingPoints, sizeMultiplier } from "../mastery";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultData } from "../defaults";
 import { addDays, weekdayIndex } from "../dates";
 import {
-  BASE_MASTERY_PER_HOUR, RIVAL_IDS, dayProgress, personName, raceTable, rivalEfficiency, rivalHistory, rivalLevel,
+  BASE_MASTERY_PER_HOUR, BASE_SESSION_POINTS_PER_HOUR, RIVAL_IDS, dayProgress, personName, raceTable, rivalEfficiency, rivalHistory, rivalLevel,
   yourMasteryGains, type RivalId
 } from "../rivals";
 import { tidyData } from "../topics";
@@ -195,14 +195,13 @@ describe("levels stay secret", () => {
 });
 
 describe("mastery and efficiency race", () => {
-  it("keeps ratings before the new rules on the old points (size ignored)", () => {
+  it("keeps ratings before 20 Dec 2026 on the old points (level change)", () => {
     const data = dataWithSeed("m");
     const t = data.topics[0];
-    t.size = "huge"; // must NOT affect old ratings
     t.masteryLog = [
-      { date: "2026-12-01", value: 2, source: "manual" }, // 0 → 2, self-rated: +1
-      { date: "2026-12-02", value: 4, source: "test" }, //   2 → 4, test: +2
-      { date: "2026-12-03", value: 3, source: "test" } //    4 → 3, test: −1
+      { date: "2026-12-01", value: 2, source: "manual", size: "huge" }, // 0 → 2, self-rated: +1 (size ignored)
+      { date: "2026-12-02", value: 4, source: "test" }, //                 2 → 4, test: +2
+      { date: "2026-12-03", value: 3, source: "test" } //                  4 → 3, test: −1
     ];
     const gains = yourMasteryGains(data);
     expect(gains.get("2026-12-01")).toBeCloseTo(1);
@@ -210,44 +209,25 @@ describe("mastery and efficiency race", () => {
     expect(gains.get("2026-12-03")).toBeCloseTo(-1);
   });
 
-  it("uses the new points from 20 Dec 2026: tests fully, self-ratings at half", () => {
+  it("from 20 Dec 2026 scores every session on its own (repeated 10s keep earning)", () => {
     const data = dataWithSeed("m2");
     const t = data.topics[0];
     t.masteryLog = [
-      { date: "2026-12-20", value: 2, source: "manual" },
-      { date: "2026-12-21", value: 4, source: "test" },
-      { date: "2026-12-22", value: 3, source: "test" }
+      { date: "2026-12-19", value: 10, source: "manual" }, //              old rules: +10 × ½
+      { date: "2026-12-20", value: 10, source: "manual" }, //              new: 10 pts × ½
+      { date: "2026-12-21", value: 10, source: "test", size: "large" }, // new: 10 × 2
+      { date: "2026-12-22", value: 6, source: "test", size: "small" } //   new: points(6) × 0.5, never minus
     ];
     const gains = yourMasteryGains(data);
-    expect(FAIR_POINTS_FROM).toBe("2026-12-20");
-    expect(gains.get("2026-12-20")).toBeCloseTo(levelPoints(2) * 0.5);
-    expect(gains.get("2026-12-21")).toBeCloseTo(levelPoints(4) - levelPoints(2));
-    expect(gains.get("2026-12-22")).toBeCloseTo(levelPoints(3) - levelPoints(4));
+    expect(SESSION_POINTS_FROM).toBe("2026-12-20");
+    expect(gains.get("2026-12-19")).toBeCloseTo(5);
+    expect(gains.get("2026-12-20")).toBeCloseTo(5);
+    expect(gains.get("2026-12-21")).toBeCloseTo(20);
+    expect(gains.get("2026-12-22")).toBeCloseTo(levelPoints(6) * 0.5);
+    expect(gains.get("2026-12-22")!).toBeGreaterThan(0);
   });
 
-  it("applies a size change only from its date, never to earlier points", () => {
-    const data = dataWithSeed("sz");
-    const t = data.topics[0];
-    t.masteryLog = [
-      { date: "2026-12-21", value: 5, source: "test" },
-      { date: "2027-01-10", value: 10, source: "test" }
-    ];
-    const before = yourMasteryGains(data).get("2026-12-21")!;
-    setTopicSize(t, "huge", "2027-01-05");
-    const gains = yourMasteryGains(data);
-    expect(gains.get("2026-12-21")).toBeCloseTo(before); // unchanged
-    expect(gains.get("2027-01-10")).toBeCloseTo((levelPoints(10) - levelPoints(5)) * 4);
-    expect(sizeOn(t, "2027-01-04")).toBe("medium");
-    expect(sizeOn(t, "2027-01-05")).toBe("huge");
-    // A topic with no ratings yet just gets a new starting size.
-    const fresh = data.topics[1];
-    fresh.masteryLog = [];
-    setTopicSize(fresh, "large", "2027-02-01");
-    expect(fresh.size).toBe("large");
-    expect(fresh.sizeChanges).toBeUndefined();
-  });
-
-  it("makes higher levels worth more, with 0 → 10 still worth exactly 10", () => {
+  it("makes higher levels worth more, with a 10 worth exactly 10", () => {
     expect(levelPoints(0)).toBe(0);
     expect(levelPoints(10)).toBeCloseTo(10);
     expect(levelPoints(1)).toBeCloseTo(0.5); //              first step
@@ -258,26 +238,17 @@ describe("mastery and efficiency race", () => {
     }
   });
 
-  it("scales points by topic size (missing size = Medium)", () => {
+  it("scales points by material covered (missing size = Medium)", () => {
     expect(sizeMultiplier(undefined)).toBe(1);
-    expect(TOPIC_SIZES.map((z) => sizeMultiplier(z.id))).toEqual([0.5, 1, 2, 4]);
-    const data = dataWithSeed("size");
-    const [a, b] = data.topics;
-    a.size = "huge";
-    a.masteryLog = [{ date: "2026-12-21", value: 10, source: "test" }];
-    b.size = "small";
-    b.masteryLog = [{ date: "2026-12-22", value: 10, source: "test" }];
-    const gains = yourMasteryGains(data);
-    expect(gains.get("2026-12-21")).toBeCloseTo(40);
-    expect(gains.get("2026-12-22")).toBeCloseTo(5);
+    expect(SESSION_SIZES.map((z) => sizeMultiplier(z.id))).toEqual([0.5, 1, 2, 4]);
   });
 
-  it("no longer calls 5 h on a huge topic far less efficient than 20 min on a small one", () => {
-    // Same result (0 → 10 by test) on both; efficiency = points per hour.
-    const huge = (levelPoints(10) * sizeMultiplier("huge")) / 5; //   40 pts / 5 h   = 8 pts/h
-    const small = (levelPoints(10) * sizeMultiplier("small")) / (20 / 60); // 5 pts / ⅓ h = 15 pts/h
-    // Before: 2 vs 30 pts/h (15× apart). Now 8 vs 15 pts/h: the quick learner
-    // still scores a bit higher, but the big topic is no longer crushed.
+  it("no longer calls 5 h through a huge chunk far less efficient than 20 min on a small one", () => {
+    // Both sessions rated 10 by a test; efficiency = points per hour.
+    const huge = ratingPoints(10, 0, "2027-01-01", "huge") / 5; //            40 pts / 5 h = 8 pts/h
+    const small = ratingPoints(10, 0, "2027-01-01", "small") / (20 / 60); //  5 pts / ⅓ h = 15 pts/h
+    // Before: 2 vs 30 pts/h (15× apart). Now 8 vs 15: the quick session still
+    // scores a bit higher, but the big one is no longer crushed.
     expect(small / huge).toBeLessThan(2);
   });
 
@@ -294,15 +265,24 @@ describe("mastery and efficiency race", () => {
     }
   });
 
-  it("works out each rival's efficiency close to its secret level over time", () => {
+  it("works out each rival's efficiency close to its secret level over time (old and new rates)", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 31, 23, 59));
+    // A year under the old rules (before 20 Dec 2026)…
+    vi.setSystemTime(new Date(2025, 11, 31, 23, 59));
     const data = dataWithSeed("eff");
-    data.settings.startDate = "2026-01-01";
-    const table = raceTable(data, 365);
+    data.settings.startDate = "2025-01-01";
+    let table = raceTable(data, 365);
     for (const id of RIVAL_IDS) {
       const eff = table.efficiency[id][table.efficiency[id].length - 1]!;
       expect(Math.abs(eff - BASE_MASTERY_PER_HOUR * rivalEfficiency("eff", id))).toBeLessThan(0.05);
+    }
+    // …and a year under session points.
+    vi.setSystemTime(new Date(2027, 11, 31, 23, 59));
+    data.settings.startDate = "2027-01-01";
+    table = raceTable(data, 365);
+    for (const id of RIVAL_IDS) {
+      const eff = table.efficiency[id][table.efficiency[id].length - 1]!;
+      expect(Math.abs(eff / (BASE_SESSION_POINTS_PER_HOUR * rivalEfficiency("eff", id)) - 1)).toBeLessThan(0.08);
     }
     vi.useRealTimers();
   });
