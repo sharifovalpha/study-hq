@@ -13,6 +13,7 @@
 // inside update((draft) => …) so the change is saved and synced.
 // ---------------------------------------------------------------------------
 
+import type { TopicSize } from "./mastery";
 import type { AppData, TestResult, Topic } from "../types";
 import { uid } from "./id";
 import { resolveTopic } from "./topics";
@@ -107,6 +108,8 @@ export interface SessionInput {
   testPercent: number | null;
   /** Your own 0–10 rating. Only used when there is no test. */
   manualMastery: number | null;
+  /** Size for a NEW topic (ignored if the topic already exists). */
+  newTopicSize?: TopicSize;
 }
 
 /** Checks a session before saving. Returns a message to show, or null if it's fine. */
@@ -126,7 +129,7 @@ export function validateSession(input: SessionInput): string | null {
  * Call validateSession first. Returns the new session's id.
  */
 export function logSession(draft: AppData, input: SessionInput): string {
-  const topicId = resolveTopic(draft, input.subjectId, input.topicText)!; // finds or creates the topic
+  const topicId = resolveTopic(draft, input.subjectId, input.topicText, input.newTopicSize)!; // finds or creates the topic
   const sessionId = uid();
   draft.sessions.push({
     id: sessionId, subjectId: input.subjectId, topicId, date: input.date, minutes: input.minutes,

@@ -14,6 +14,7 @@
 // them inside update((draft) => …) so the change is saved and synced.
 // ---------------------------------------------------------------------------
 
+import type { TopicSize } from "./mastery";
 import type { AppData, Topic } from "../types";
 import { STARTER_TOPICS } from "./defaults";
 import { newSeed, uid } from "./id";
@@ -59,7 +60,7 @@ export function topicName(data: AppData, topicId?: string): string {
  *   matches an archived topic → restores it and returns its id
  *   anything new              → creates a custom topic and returns its id
  */
-export function resolveTopic(draft: AppData, subjectId: string, typed: string): string | undefined {
+export function resolveTopic(draft: AppData, subjectId: string, typed: string, size?: TopicSize): string | undefined {
   const name = cleanTopicName(typed);
   if (!name) return undefined;
   const existing = findTopic(draft, subjectId, name);
@@ -68,6 +69,7 @@ export function resolveTopic(draft: AppData, subjectId: string, typed: string): 
     return existing.id;
   }
   const topic: Topic = { id: uid(), subjectId, name, mastery: 0, masteryLog: [], custom: true };
+  if (size && size !== "medium") topic.size = size; // only for brand-new topics; missing = medium
   draft.topics.push(topic);
   return topic.id;
 }

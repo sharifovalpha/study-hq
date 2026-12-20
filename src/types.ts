@@ -4,6 +4,8 @@
 // Dates are stored as "YYYY-MM-DD" strings so they are easy to compare.
 // ---------------------------------------------------------------------------
 
+import type { TopicSize } from "./lib/mastery";
+
 export type ID = string;
 
 /** A big area of your life, e.g. "University" or "Lunabotics". */
@@ -58,6 +60,8 @@ export interface Topic {
    * Hidden from suggestions and scores, but its name stays in your history.
    */
   archived?: boolean;
+  /** How much material it is. Bigger topics are worth more mastery points. Missing = "medium". */
+  size?: TopicSize;
 }
 
 export type MaterialKind = "link" | "youtube" | "file";

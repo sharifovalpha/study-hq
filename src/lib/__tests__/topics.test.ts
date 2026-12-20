@@ -107,3 +107,19 @@ describe("tidyData (safe migration)", () => {
     expect(tidy.topics[0].masteryLog).toEqual([]);
   });
 });
+
+describe("topic size", () => {
+  it("gives a brand-new topic the chosen size, and never changes an existing topic's size", () => {
+    const d = createDefaultData();
+    const subjectId = d.subjects[0].id;
+    const id = resolveTopic(d, subjectId, "Fourier series", "huge")!;
+    expect(d.topics.find((t) => t.id === id)!.size).toBe("huge");
+    // Typing it again with another size: it's the same topic, size unchanged.
+    expect(resolveTopic(d, subjectId, "fourier series", "small")).toBe(id);
+    expect(d.topics.find((t) => t.id === id)!.size).toBe("huge");
+    // Medium is the default, so it isn't stored.
+    const m = resolveTopic(d, subjectId, "Laplace", "medium")!;
+    expect(d.topics.find((t) => t.id === m)!.size).toBeUndefined();
+  });
+});
+

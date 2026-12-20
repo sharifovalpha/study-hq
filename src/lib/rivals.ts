@@ -21,6 +21,7 @@
 // this code.
 // ---------------------------------------------------------------------------
 
+import { levelPoints, sizeMultiplier } from "./mastery";
 import type { AppData } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { hoursOn } from "./stats";
@@ -100,20 +101,23 @@ export function rivalMasteryFor(seed: string, id: RivalId, date: string, hours: 
 
 /**
  * Your mastery gained per day, from your topic ratings.
- * Each rating counts as the change from that topic's previous level
- * (2 → 4 = +2; drops count as minus). Ratings set by a test count fully;
- * self-ratings (and older ratings without a source) count half, because
- * they're easy to inflate.
+ * Each rating counts as the change from that topic's previous level, in
+ * points (see levelPoints: higher levels are worth more), times the topic's
+ * size (Small ×0.5 … Huge ×4). Drops count as minus. Ratings set by a test
+ * count fully; self-ratings (and older ratings without a source) count half,
+ * because they're easy to inflate.
  */
 export function yourMasteryGains(data: AppData): Map<string, number> {
   const gains = new Map<string, number>();
   for (const topic of data.topics) {
+    const size = sizeMultiplier(topic.size);
     // Oldest first; entries on the same day keep the order they were added.
     const entries = topic.masteryLog.map((e, i) => ({ ...e, i })).sort((a, b) => a.date.localeCompare(b.date) || a.i - b.i);
     let previous = 0;
     for (const e of entries) {
       const weight = e.source === "test" ? 1 : 0.5;
-      gains.set(e.date, (gains.get(e.date) ?? 0) + (e.value - previous) * weight);
+      const points = (levelPoints(e.value) - levelPoints(previous)) * size * weight;
+      gains.set(e.date, (gains.get(e.date) ?? 0) + points);
       previous = e.value;
     }
   }

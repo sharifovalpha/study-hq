@@ -1,4 +1,5 @@
 // Automatic checks for the unpredictable rivals and their trash talk. Run with: npm test
+import { TOPIC_SIZES, levelPoints, sizeMultiplier } from "../mastery";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultData } from "../defaults";
 import { addDays, weekdayIndex } from "../dates";
@@ -198,14 +199,49 @@ describe("mastery and efficiency race", () => {
     const data = dataWithSeed("m");
     const t = data.topics[0];
     t.masteryLog = [
-      { date: "2026-12-01", value: 2, source: "manual" }, // 0 → 2, self-rated: +1
-      { date: "2026-12-02", value: 4, source: "test" }, //   2 → 4, test: +2
-      { date: "2026-12-03", value: 3, source: "test" } //    4 → 3, test: −1 (drops count)
+      { date: "2026-12-01", value: 2, source: "manual" }, // 0 → 2, self-rated: points(2) × 0.5
+      { date: "2026-12-02", value: 4, source: "test" }, //   2 → 4, test: points(4) − points(2)
+      { date: "2026-12-03", value: 3, source: "test" } //    4 → 3, test: drops count as minus
     ];
     const gains = yourMasteryGains(data);
-    expect(gains.get("2026-12-01")).toBeCloseTo(1);
-    expect(gains.get("2026-12-02")).toBeCloseTo(2);
-    expect(gains.get("2026-12-03")).toBeCloseTo(-1);
+    expect(gains.get("2026-12-01")).toBeCloseTo(levelPoints(2) * 0.5);
+    expect(gains.get("2026-12-02")).toBeCloseTo(levelPoints(4) - levelPoints(2));
+    expect(gains.get("2026-12-03")).toBeCloseTo(levelPoints(3) - levelPoints(4));
+    expect(gains.get("2026-12-03")!).toBeLessThan(0);
+  });
+
+  it("makes higher levels worth more, with 0 → 10 still worth exactly 10", () => {
+    expect(levelPoints(0)).toBe(0);
+    expect(levelPoints(10)).toBeCloseTo(10);
+    expect(levelPoints(1)).toBeCloseTo(0.5); //              first step
+    expect(levelPoints(10) - levelPoints(9)).toBeCloseTo(1.5); // last step
+    for (let k = 2; k <= 10; k++) {
+      // each step is worth more than the one before
+      expect(levelPoints(k) - levelPoints(k - 1)).toBeGreaterThan(levelPoints(k - 1) - levelPoints(k - 2));
+    }
+  });
+
+  it("scales points by topic size (missing size = Medium)", () => {
+    expect(sizeMultiplier(undefined)).toBe(1);
+    expect(TOPIC_SIZES.map((z) => sizeMultiplier(z.id))).toEqual([0.5, 1, 2, 4]);
+    const data = dataWithSeed("size");
+    const [a, b] = data.topics;
+    a.size = "huge";
+    a.masteryLog = [{ date: "2026-12-01", value: 10, source: "test" }];
+    b.size = "small";
+    b.masteryLog = [{ date: "2026-12-02", value: 10, source: "test" }];
+    const gains = yourMasteryGains(data);
+    expect(gains.get("2026-12-01")).toBeCloseTo(40);
+    expect(gains.get("2026-12-02")).toBeCloseTo(5);
+  });
+
+  it("no longer calls 5 h on a huge topic far less efficient than 20 min on a small one", () => {
+    // Same result (0 → 10 by test) on both; efficiency = points per hour.
+    const huge = (levelPoints(10) * sizeMultiplier("huge")) / 5; //   40 pts / 5 h   = 8 pts/h
+    const small = (levelPoints(10) * sizeMultiplier("small")) / (20 / 60); // 5 pts / ⅓ h = 15 pts/h
+    // Before: 2 vs 30 pts/h (15× apart). Now 8 vs 15 pts/h: the quick learner
+    // still scores a bit higher, but the big topic is no longer crushed.
+    expect(small / huge).toBeLessThan(2);
   });
 
   it("shuffles efficiency separately from hours (no single 'best' rival)", () => {
