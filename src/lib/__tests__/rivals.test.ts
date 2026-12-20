@@ -1,5 +1,5 @@
 // Automatic checks for the unpredictable rivals and their trash talk. Run with: npm test
-import { TOPIC_SIZES, levelPoints, sizeMultiplier } from "../mastery";
+import { FAIR_POINTS_FROM, TOPIC_SIZES, levelPoints, setTopicSize, sizeMultiplier, sizeOn } from "../mastery";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultData } from "../defaults";
 import { addDays, weekdayIndex } from "../dates";
@@ -195,19 +195,56 @@ describe("levels stay secret", () => {
 });
 
 describe("mastery and efficiency race", () => {
-  it("counts your test-based gains fully and self-ratings at half", () => {
+  it("keeps ratings before the new rules on the old points (size ignored)", () => {
     const data = dataWithSeed("m");
     const t = data.topics[0];
+    t.size = "huge"; // must NOT affect old ratings
     t.masteryLog = [
-      { date: "2026-12-01", value: 2, source: "manual" }, // 0 → 2, self-rated: points(2) × 0.5
-      { date: "2026-12-02", value: 4, source: "test" }, //   2 → 4, test: points(4) − points(2)
-      { date: "2026-12-03", value: 3, source: "test" } //    4 → 3, test: drops count as minus
+      { date: "2026-12-01", value: 2, source: "manual" }, // 0 → 2, self-rated: +1
+      { date: "2026-12-02", value: 4, source: "test" }, //   2 → 4, test: +2
+      { date: "2026-12-03", value: 3, source: "test" } //    4 → 3, test: −1
     ];
     const gains = yourMasteryGains(data);
-    expect(gains.get("2026-12-01")).toBeCloseTo(levelPoints(2) * 0.5);
-    expect(gains.get("2026-12-02")).toBeCloseTo(levelPoints(4) - levelPoints(2));
-    expect(gains.get("2026-12-03")).toBeCloseTo(levelPoints(3) - levelPoints(4));
-    expect(gains.get("2026-12-03")!).toBeLessThan(0);
+    expect(gains.get("2026-12-01")).toBeCloseTo(1);
+    expect(gains.get("2026-12-02")).toBeCloseTo(2);
+    expect(gains.get("2026-12-03")).toBeCloseTo(-1);
+  });
+
+  it("uses the new points from 20 Dec 2026: tests fully, self-ratings at half", () => {
+    const data = dataWithSeed("m2");
+    const t = data.topics[0];
+    t.masteryLog = [
+      { date: "2026-12-20", value: 2, source: "manual" },
+      { date: "2026-12-21", value: 4, source: "test" },
+      { date: "2026-12-22", value: 3, source: "test" }
+    ];
+    const gains = yourMasteryGains(data);
+    expect(FAIR_POINTS_FROM).toBe("2026-12-20");
+    expect(gains.get("2026-12-20")).toBeCloseTo(levelPoints(2) * 0.5);
+    expect(gains.get("2026-12-21")).toBeCloseTo(levelPoints(4) - levelPoints(2));
+    expect(gains.get("2026-12-22")).toBeCloseTo(levelPoints(3) - levelPoints(4));
+  });
+
+  it("applies a size change only from its date, never to earlier points", () => {
+    const data = dataWithSeed("sz");
+    const t = data.topics[0];
+    t.masteryLog = [
+      { date: "2026-12-21", value: 5, source: "test" },
+      { date: "2027-01-10", value: 10, source: "test" }
+    ];
+    const before = yourMasteryGains(data).get("2026-12-21")!;
+    setTopicSize(t, "huge", "2027-01-05");
+    const gains = yourMasteryGains(data);
+    expect(gains.get("2026-12-21")).toBeCloseTo(before); // unchanged
+    expect(gains.get("2027-01-10")).toBeCloseTo((levelPoints(10) - levelPoints(5)) * 4);
+    expect(sizeOn(t, "2027-01-04")).toBe("medium");
+    expect(sizeOn(t, "2027-01-05")).toBe("huge");
+    // A topic with no ratings yet just gets a new starting size.
+    const fresh = data.topics[1];
+    fresh.masteryLog = [];
+    setTopicSize(fresh, "large", "2027-02-01");
+    expect(fresh.size).toBe("large");
+    expect(fresh.sizeChanges).toBeUndefined();
   });
 
   it("makes higher levels worth more, with 0 → 10 still worth exactly 10", () => {
@@ -227,12 +264,12 @@ describe("mastery and efficiency race", () => {
     const data = dataWithSeed("size");
     const [a, b] = data.topics;
     a.size = "huge";
-    a.masteryLog = [{ date: "2026-12-01", value: 10, source: "test" }];
+    a.masteryLog = [{ date: "2026-12-21", value: 10, source: "test" }];
     b.size = "small";
-    b.masteryLog = [{ date: "2026-12-02", value: 10, source: "test" }];
+    b.masteryLog = [{ date: "2026-12-22", value: 10, source: "test" }];
     const gains = yourMasteryGains(data);
-    expect(gains.get("2026-12-01")).toBeCloseTo(40);
-    expect(gains.get("2026-12-02")).toBeCloseTo(5);
+    expect(gains.get("2026-12-21")).toBeCloseTo(40);
+    expect(gains.get("2026-12-22")).toBeCloseTo(5);
   });
 
   it("no longer calls 5 h on a huge topic far less efficient than 20 min on a small one", () => {

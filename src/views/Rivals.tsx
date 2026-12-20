@@ -23,7 +23,7 @@ const METRICS: { id: Metric; label: string; unit: string; help: string }[] = [
   { id: "hours", label: "Hours", unit: "h", help: "Total hours studied. The steeper a line climbs, the more that person studied." },
   {
     id: "mastery", label: "Mastery gained", unit: "pts",
-    help: "Points for topic levels gained (0 → 10 = 10 pts on a Medium topic). Higher levels are worth more (9 → 10 = 1.5 pts, 0 → 1 = 0.5), and bigger topics more (Small ×0.5, Large ×2, Huge ×4; set sizes in Settings). Tests count fully; self-ratings half. Drops count as minus."
+    help: "Points for topic levels gained (0 → 10 = 10 pts on a Medium topic). Higher levels are worth more (9 → 10 = 1.5 pts, 0 → 1 = 0.5), and bigger topics more (Small ×0.5, Large ×2, Huge ×4; set sizes in Settings). Tests count fully; self-ratings half. Drops count as minus. (These rules apply from 20 Dec 2026; earlier points are unchanged.)"
   },
   {
     id: "efficiency", label: "Efficiency", unit: "pts/h",

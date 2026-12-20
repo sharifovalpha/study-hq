@@ -29,6 +29,8 @@ export function masteryPercent(level: number): number {
 }
 
 // --- Fair mastery points -----------------------------------------------------
+import type { Topic } from "../types";
+
 // Problem: reaching level 10 on a HUGE topic in 5 h looked less efficient than
 // reaching 10 on a tiny topic in 20 min. Two fixes:
 //   1. Topic size: bigger topics are worth more points.
@@ -44,6 +46,45 @@ export const TOPIC_SIZES: { id: TopicSize; label: string; multiplier: number; ex
   { id: "large", label: "Large", multiplier: 2, example: "a big chapter" },
   { id: "huge", label: "Huge", multiplier: 4, example: "a whole area" }
 ];
+
+/**
+ * The fair-points rules (sizes + harder top levels) count for ratings from
+ * this date. Older ratings keep their old points: level change only, every
+ * topic Medium. That way nothing you earned before changes.
+ */
+export const FAIR_POINTS_FROM = "2026-12-20";
+
+/** A topic's size on a date: its latest change on or before that date, else its starting size. */
+export function sizeOn(topic: Topic, date: string): TopicSize {
+  let size: TopicSize = topic.size ?? "medium";
+  for (const c of topic.sizeChanges ?? []) if (c.date <= date) size = c.size; // kept oldest first
+  return size;
+}
+
+/**
+ * Changes a topic's size from `date` onward (used by Settings).
+ * A topic with no ratings yet just gets a new starting size.
+ */
+export function setTopicSize(topic: Topic, size: TopicSize, date: string): void {
+  if (topic.masteryLog.length === 0) {
+    if (size === "medium") delete topic.size; else topic.size = size;
+    delete topic.sizeChanges;
+    return;
+  }
+  // Replace any change already made today/later, then add this one.
+  const earlier = (topic.sizeChanges ?? []).filter((c) => c.date < date);
+  topic.sizeChanges = [...earlier, { date, size }];
+}
+
+/**
+ * Points for one rating that moves a topic from `from` to `to` on `date`.
+ * Before FAIR_POINTS_FROM: plain level change (old rules, so past points never move).
+ * From then on: levelPoints difference × the topic's size on that date.
+ */
+export function ratingPoints(topic: Topic, from: number, to: number, date: string): number {
+  if (date < FAIR_POINTS_FROM) return to - from;
+  return (levelPoints(to) - levelPoints(from)) * sizeMultiplier(sizeOn(topic, date));
+}
 
 /** The point multiplier for a topic's size (×0.5, ×1, ×2 or ×4). */
 export function sizeMultiplier(size: TopicSize | undefined): number {

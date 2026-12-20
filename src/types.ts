@@ -60,8 +60,13 @@ export interface Topic {
    * Hidden from suggestions and scores, but its name stays in your history.
    */
   archived?: boolean;
-  /** How much material it is. Bigger topics are worth more mastery points. Missing = "medium". */
+  /** How much material it is, from the start. Bigger topics are worth more mastery points. Missing = "medium". */
   size?: TopicSize;
+  /**
+   * Later size changes (made in Settings), each counting from its date onward,
+   * so changing a size never changes points you already earned.
+   */
+  sizeChanges?: { date: string; size: TopicSize }[];
 }
 
 export type MaterialKind = "link" | "youtube" | "file";

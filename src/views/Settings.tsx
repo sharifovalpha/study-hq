@@ -7,7 +7,7 @@ import { uid } from "../lib/id";
 import { today } from "../lib/dates";
 import { createDefaultData } from "../lib/defaults";
 import type { AppData, Topic } from "../types";
-import { TOPIC_SIZES, type TopicSize } from "../lib/mastery";
+import { TOPIC_SIZES, setTopicSize, sizeOn, type TopicSize } from "../lib/mastery";
 import { supabase } from "../lib/supabase";
 import { subjectHasData } from "../lib/subjects";
 import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
@@ -226,12 +226,11 @@ function TopicManager({ subjectId }: { subjectId: string }) {
 
   // Size picker: works for every topic (built-in too). Bigger topics earn more mastery points.
   const sizeSelect = (t: Topic) => (
-    <select aria-label={`Size of ${t.name}`} value={t.size ?? "medium"} style={{ width: "auto" }}
+    <select aria-label={`Size of ${t.name}`} value={sizeOn(t, today())} style={{ width: "auto" }}
       title="How much material this topic is. Bigger topics earn more mastery points."
       onChange={(e) => update((d) => {
         const topic = d.topics.find((x) => x.id === t.id)!;
-        const size = e.target.value as TopicSize;
-        if (size === "medium") delete topic.size; else topic.size = size;
+        setTopicSize(topic, e.target.value as TopicSize, today()); // counts from today; past points stay
       })}>
       {TOPIC_SIZES.map((z) => <option key={z.id} value={z.id}>{z.label} ×{z.multiplier}</option>)}
     </select>
@@ -242,7 +241,8 @@ function TopicManager({ subjectId }: { subjectId: string }) {
       {active.length > 0 && (
         <p className="small muted" style={{ marginTop: 0 }}>
           Size = how much material a topic is (Small ×0.5, Medium ×1, Large ×2, Huge ×4). Bigger topics earn more
-          mastery points, so a big topic that takes longer isn't counted as "less efficient".
+          mastery points, so a big topic that takes longer isn't counted as "less efficient". A size change counts
+          from today onward; points you already earned never change.
         </p>
       )}
       {active.map((t) =>
