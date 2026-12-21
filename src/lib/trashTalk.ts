@@ -16,14 +16,18 @@
 //  3. No repeats: the same rival never repeats a line within 14 days, no two
 //     rivals use the same line within 3 days, and never on the same day.
 //
-// Tone rule: competitive and cheeky, always about STUDYING – never about you
-// as a person.
+// Tone rule: always about STUDYING – never about you as a person. The lines
+// below are the "playful" tone; warm, coach and plain live in talkTones.ts,
+// along with the medium/long extras (key numbers, a tip for today).
 // ---------------------------------------------------------------------------
 
 import type { AppData, MyTalk } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { streak } from "./stats";
 import { creditedMinutes } from "./integrity";
+import { TONE_BANKS, TONE_COMEBACKS, lengthOf, numbersLine, tipLine, toneOf, type TalkTone } from "./talkTones";
+import { planDay } from "./nextUp";
+import { subjectName } from "./stats";
 import { RIVAL_IDS, rand, rivalHistory, rivalMasteryFor, yourMasteryGains, yourRaceName, type RivalId } from "./rivals";
 
 export type Situation =
@@ -46,7 +50,7 @@ const BANK: Record<Situation, string[]> = {
     "Same brain, same free hours. Different results. Watch."
   ],
   youSkipped: [
-    "Yesterday: me {rh} h, you 0 h. Interesting strategy.",
+    "Yesterday: me {rh} h, you 0 h. Bold strategy.",
     "You took yesterday off. I took the lead.",
     "Zero hours yesterday? Bold of you to assume the exams will wait.",
     "I noticed the empty log yesterday. So did your future self.",
@@ -66,9 +70,9 @@ const BANK: Record<Situation, string[]> = {
     "You caught me napping yesterday. Don't get used to it.",
     "{yh} h while I rested. Respect. Now do it again.",
     "I blinked and you studied. Annoying.",
-    "One lazy day from me and you're celebrating? Cute.",
+    "One lazy day from me and you're celebrating? Fair, enjoy it.",
     "Yesterday was a fluke. Mine, not yours.",
-    "I took a break and you used it. Smart. Rare, but smart.",
+    "I took a break and you used it. Smart.",
     "Even rivals need sleep. You got lucky."
   ],
   youBeatMe: [
@@ -86,7 +90,7 @@ const BANK: Record<Situation, string[]> = {
     "{gap} h ahead this week. Wave if you can see me.",
     "This week I'm {gap} h ahead. That's a whole lecture series.",
     "At this pace I'll finish the syllabus before you open it.",
-    "{gap} h is a lot of integration by parts you didn't do.",
+    "{gap} h is a lot of practice problems you didn't do.",
     "I'm not saying you're behind. The numbers are.",
     "Catching me needs more than motivation. It needs hours. {gap} of them.",
     "Your exam doesn't care about your plans. I'm {gap} h ahead of them.",
@@ -98,12 +102,12 @@ const BANK: Record<Situation, string[]> = {
   slightlyAhead: [
     "Only {gap} h between us. One good session and it's yours. Will you, though?",
     "I'm {gap} h ahead. Close enough to see you sweat.",
-    "So close. Yet still behind. Classic.",
+    "So close. One more push and you'd pass me.",
     "{gap} h. That's one evening without your phone.",
     "You could pass me today. Prove it.",
     "I can hear you right behind me. Speed up.",
     "We're nearly tied. One of us is about to pull away. Guess who.",
-    "{gap} h. A long lunch break's worth. Spend it on Calculus."
+    "{gap} h. A long lunch break's worth. Spend it on your hardest subject."
   ],
   youAhead: [
     "You're {gap} h ahead this week. Enjoy the view while it lasts.",
@@ -113,7 +117,7 @@ const BANK: Record<Situation, string[]> = {
     "Leading by {gap} h. Now protect it.",
     "You're winning. I hate this. Keep going.",
     "{gap} h ahead of me? I'm checking the log for typos.",
-    "You're ahead. Funny how that happens when you actually study."
+    "You're ahead. That's what steady studying looks like."
   ],
   streak: [
     "{streak} days in a row. Are you trying to replace me?",
@@ -125,7 +129,7 @@ const BANK: Record<Situation, string[]> = {
   masteryAhead: [
     "{mgap} more mastery points than you this week. Hours aren't everything.",
     "I learned {rm} points this week. You? {ym}. Interesting.",
-    "You can sit at a desk all day. I actually remember things.",
+    "Sitting at a desk isn't the same as remembering things. I'm ahead on the second one.",
     "Mastery doesn't care how long you looked at the page.",
     "This week I'm {mgap} points ahead where it actually counts.",
     "Test yourself. The numbers say you're not learning as fast as me.",
@@ -168,10 +172,10 @@ const BANK: Record<Situation, string[]> = {
     "Long sessions are nice. Learning in them is nicer."
   ],
   hoursNoMastery: [
-    "{wh} h this week and no mastery gained. Studying or sitting?",
+    "{wh} h this week and no mastery gained yet. Time for a quick test?",
     "Lots of hours, zero mastery this week. Test yourself and prove me wrong.",
     "Hours logged, nothing mastered. Time to take a practice test.",
-    "Your log says busy. Your mastery says otherwise.",
+    "Your log says busy. Your mastery hasn't caught up yet.",
     "Studying without testing is just reading with extra steps.",
     "Time spent isn't the same as things learned. Ask your mastery graph.",
     "Your hours went up. Your mastery didn't move. Hmm.",
@@ -182,7 +186,7 @@ const BANK: Record<Situation, string[]> = {
     "I've already started. What's your plan?",
     "Every hour you log is one I have to match.",
     "Today is empty for both of us. Let's see who fills it first.",
-    "Calculus won't learn itself.",
+    "Your notes won't learn themselves.",
     "I'll be studying. You'll be thinking about studying. Prove me wrong.",
     "The race restarts every morning. I'm already out of the blocks.",
     "Your free hours today are on the table. Take them before I do.",
@@ -199,9 +203,9 @@ const BANK: Record<Situation, string[]> = {
 };
 
 /** Every line a rival could say, as a list of { situation, text } (used for tests and picking). */
-function candidates(situation: Situation): string[] {
+function candidates(tone: TalkTone, situation: Situation): string[] {
   // All rivals share the same lines, so nothing they say hints at their level.
-  return BANK[situation];
+  return tone === "playful" ? BANK[situation] : TONE_BANKS[tone][situation];
 }
 
 export interface Talk {
@@ -253,6 +257,7 @@ export function situationFor(
     you: yourRaceName(data) ?? "friend",
     free: String(data.settings.availability[weekdayIndex(date)]),
     wh: youWeek.toFixed(1),
+    rw: rivalWeek.toFixed(1),
     mgap: Math.abs(mgap).toFixed(1),
     rm: rivalMastery.toFixed(1),
     ym: youMastery.toFixed(1),
@@ -314,6 +319,8 @@ const ANY_RIVAL_DAYS = 3;
  */
 export function dailyTalk(data: AppData, date: string = today()): Talk[] {
   const seed = data.settings.rivalSeed ?? "";
+  const tone = toneOf(data.settings.talkTone);
+  const length = lengthOf(data.settings.talkLength);
   const history = rivalHistory(data, date);
   // Your hours per day, worked out once (much faster than re-adding sessions every time).
   const yourHours = new Map<string, number>();
@@ -325,6 +332,12 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
   const recent: { day: number; text: string; id: RivalId }[] = [];
   let dayNumber = -1;
   let todays: Talk[] = [];
+  // Long messages: the first block of your daily plan, as a tip.
+  let nextBlock: { subject: string; minutes: number } | null | undefined;
+  if (length === "long") {
+    const first = planDay(data, date).blocks[0];
+    nextBlock = first ? { subject: subjectName(data, first.subjectId), minutes: first.minutes } : null;
+  }
 
   for (let d = firstDay; d <= date; d = addDays(d, 1)) {
     dayNumber++;
@@ -344,18 +357,22 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
       let situation = situations[0];
       let pool: string[] = [];
       for (const sit of situations) {
-        pool = candidates(sit).filter((t) => !blocked.has(t) && !usedToday.has(t));
+        pool = candidates(tone, sit).filter((t) => !blocked.has(t) && !usedToday.has(t));
         if (pool.length > 0) {
           situation = sit;
           break;
         }
       }
       // Everything used recently (very rare): allow an older repeat, never a same-day one.
-      if (pool.length === 0) pool = candidates(situation).filter((t) => !usedToday.has(t));
-      if (pool.length === 0) pool = candidates(situation);
+      if (pool.length === 0) pool = candidates(tone, situation).filter((t) => !usedToday.has(t));
+      if (pool.length === 0) pool = candidates(tone, situation);
       const template = pool[Math.floor(rand(seed, id, "talk", d) * pool.length)];
       usedToday.add(template);
-      talks.push({ id, situation, text: template.replace(/\{(\w+)\}/g, (_, k: string) => fill[k] ?? "") });
+      // Medium/long add the key numbers (and a tip) – only for the day being shown.
+      let text = template;
+      if (d === date && length !== "short") text += " " + numbersLine(situation);
+      if (d === date && length === "long") text += " " + tipLine(tone, nextBlock ?? null, Number(fill.free), data.subjects.length > 0);
+      talks.push({ id, situation, text: text.replace(/\{(\w+)\}/g, (_, k: string) => fill[k] ?? "") });
       recent.push({ day: dayNumber, text: template, id });
       if (recent.length > 5 * SAME_RIVAL_DAYS) recent.shift(); // only the last 14 days matter
     }
@@ -366,7 +383,7 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
 
 /** Every line in the bank (for tests that check the wording). */
 export function allLines(): string[] {
-  return Object.values(BANK).flat();
+  return [BANK, ...Object.values(TONE_BANKS)].flatMap((bank) => Object.values(bank).flat());
 }
 
 // Exported for tests: how many lines exist per situation.
@@ -380,13 +397,13 @@ export const BANK_SIZES = Object.fromEntries(Object.entries(BANK).map(([k, v]) =
 // is the same on every device and doesn't change when you reopen the app.
 // ---------------------------------------------------------------------------
 
-type ComebackKind = "hoursAhead" | "youHoursAhead" | "masteryAhead" | "youMasteryAhead" | "moreEfficient" | "youMoreEfficient" | "even";
+export type ComebackKind = "hoursAhead" | "youHoursAhead" | "masteryAhead" | "youMasteryAhead" | "moreEfficient" | "youMoreEfficient" | "even";
 
 const COMEBACKS: Record<ComebackKind, string[]> = {
   hoursAhead: [
     "Big words for someone {gap} h behind me this week.",
     "Talk is cheap. Hours aren't. I'm {gap} h ahead.",
-    "You type faster than you study. {gap} h behind, remember?",
+    "Nice message. Still {gap} h behind, though. Remember?",
     "Cute message. Now go log a session.",
     "Say that again when you've closed the {gap} h gap.",
     "I'd answer properly, but I'm busy studying. As usual."
@@ -401,13 +418,13 @@ const COMEBACKS: Record<ComebackKind, string[]> = {
   masteryAhead: [
     "Bold, coming from someone {mgap} mastery points behind me.",
     "You've got the words. I've got the mastery points.",
-    "Funny. Now explain eigenvalues without your notes.",
+    "Funny. Now explain your last topic without your notes.",
     "{mgap} points ahead of you on mastery. Keep typing, I'll keep learning."
   ],
   youMasteryAhead: [
     "You're learning faster than me right now. Doesn't mean you can talk.",
     "Fine, your mastery is up. Mine's coming back next week.",
-    "{mgap} more mastery points and suddenly you're a comedian.",
+    "{mgap} more mastery points and the jokes are flowing. Fair enough.",
     "Okay, you're out-learning me. For now."
   ],
   moreEfficient: [
@@ -417,7 +434,7 @@ const COMEBACKS: Record<ComebackKind, string[]> = {
   ],
   youMoreEfficient: [
     "Efficient, sure. Now try being efficient AND consistent.",
-    "You learn fast. Shame about the hours.",
+    "You learn fast. Now add a few more hours.",
     "Smart studying, I'll give you that. The race isn't over."
   ],
   even: [
@@ -476,7 +493,8 @@ export function comebacks(data: AppData, talks: MyTalk[]): Map<string, Comeback>
     }
     if (kinds.length === 0) kinds.push("even");
     const kind = kinds[Math.floor(rand(seed, talk.id, "comebackKind") * kinds.length)];
-    const lines = COMEBACKS[kind];
+    const tone = toneOf(data.settings.talkTone);
+    const lines = tone === "playful" ? COMEBACKS[kind] : TONE_COMEBACKS[tone][kind];
     const template = lines[Math.floor(rand(seed, talk.id, "comeback") * lines.length)];
     const fill: Record<string, string> = {
       gap: Math.abs(gap).toFixed(1),
@@ -490,5 +508,5 @@ export function comebacks(data: AppData, talks: MyTalk[]): Map<string, Comeback>
 
 /** Every comeback line (for tests that check the wording). */
 export function allComebackLines(): string[] {
-  return Object.values(COMEBACKS).flat();
+  return [COMEBACKS, ...Object.values(TONE_COMEBACKS)].flatMap((bank) => Object.values(bank).flat());
 }

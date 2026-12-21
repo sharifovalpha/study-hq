@@ -6,6 +6,7 @@ import ThemeLayer from "./components/ThemeLayer";
 import { ensureDailyAiTalk } from "./lib/ai";
 import { today } from "./lib/dates";
 import { useStore } from "./store/StoreContext";
+import { rivalsOn } from "./lib/rivals";
 import Home from "./views/Home";
 import Library from "./views/Library";
 import Plan from "./views/Plan";
@@ -42,6 +43,7 @@ export default function App() {
   // that are missing one). It waits until you've stopped changing things for a
   // few seconds, so switching AI on and typing a persona doesn't fire early.
   useEffect(() => {
+    if (!rivalsOn(data)) return; // no rivals, no AI trash talk
     const timer = window.setTimeout(() => {
       ensureDailyAiTalk(data, (lines) => update((d) => { d.aiTalk = { date: today(), lines: { ...(d.aiTalk?.date === today() ? d.aiTalk.lines : {}), ...lines } }; }));
     }, 4000);
@@ -59,7 +61,9 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const View = PAGES.find((p) => p.id === page)!.view;
+  // With rivals switched off, the Rivals page is hidden (Home is shown instead).
+  const pages = PAGES.filter((p) => p.id !== "rivals" || rivalsOn(data));
+  const View = (pages.find((p) => p.id === page) ?? pages[0]).view;
 
   return (
     <>
@@ -70,7 +74,7 @@ export default function App() {
         <div className="brand">
           <img src="icon.svg" alt="" /> Study HQ
         </div>
-        {PAGES.map((p) => (
+        {pages.map((p) => (
           <button key={p.id} className={page === p.id ? "active" : ""} onClick={() => go(p.id)}>
             <Icon name={p.id} />
             {p.label}
@@ -85,7 +89,7 @@ export default function App() {
         <View go={go} />
       </main>
       {/* A rival's trash talk when you open the app (switch off in Settings). */}
-      <TalkPopup onOpenRivals={() => go("rivals")} />
+      {rivalsOn(data) && <TalkPopup onOpenRivals={() => go("rivals")} />}
       {/* Small live timer on every page except Log (which shows the big one). */}
       <TimerBadge hidden={page === "log"} onOpen={() => go("log")} />
     </div>

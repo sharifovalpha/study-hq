@@ -11,7 +11,8 @@ import { supabase } from "../lib/supabase";
 import { subjectHasData } from "../lib/subjects";
 import AppearancePanel from "../components/Appearance";
 import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
-import { PEOPLE, RIVAL_IDS, personName, type PersonId, type RivalId } from "../lib/rivals";
+import { PEOPLE, RIVAL_IDS, personName, rivalsOn, type PersonId, type RivalId } from "../lib/rivals";
+import { LENGTHS, TONES, lengthOf, toneOf, type TalkLength, type TalkTone } from "../lib/talkTones";
 import { PERSONA_MAX, suggestedPersona } from "../lib/ai";
 import {
   activeTopics, archivedTopics, cleanTopicName, describeUsage, findTopic, removeTopic, renameTopic, resolveTopic, topicUsage
@@ -122,9 +123,12 @@ export default function Settings() {
           ))}
         </Panel>
 
-        <RivalPhotos />
+        <RivalSettings />
 
-        <RivalPersonalities />
+        {/* Names, photos and AI only matter while rivals are switched on. */}
+        {rivalsOn(data) && <RivalPhotos />}
+
+        {rivalsOn(data) && <RivalPersonalities />}
 
         <Panel title="Account">
           <div className="row between">
@@ -297,6 +301,52 @@ function TopicNameInput({ topicId, name }: { topicId: string; name: string }) {
 }
 
 /**
+ * Rivals on/off, plus how their built-in trash talk sounds (tone) and how
+ * much they say (length). New accounts start with rivals off.
+ */
+function RivalSettings() {
+  const { data, update } = useStore();
+  const on = rivalsOn(data);
+  const tone = toneOf(data.settings.talkTone);
+  const length = lengthOf(data.settings.talkLength);
+  return (
+    <Panel title="Rivals">
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Race against five made-up rivals who study on your free hours. Each day they send a short message about
+        how the race is going: always about studying, never about you as a person.
+      </p>
+      <label className="row" style={{ gap: 8, cursor: "pointer", marginBottom: on ? 14 : 0 }}>
+        <input type="checkbox" checked={on} onChange={(e) => update((d) => { d.settings.rivalsOn = e.target.checked; })} />
+        <b>Race against rivals</b>
+      </label>
+      {on && (
+        <>
+          <div className="grid two" style={{ gap: 12 }}>
+            <label className="field">Tone of their messages
+              <select value={tone} onChange={(e) => update((d) => { d.settings.talkTone = e.target.value as TalkTone; })}>
+                {TONES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              <span className="small muted">e.g. "{TONES.find((t) => t.id === tone)!.example}"</span>
+            </label>
+            <label className="field">Message length
+              <select value={length} onChange={(e) => update((d) => { d.settings.talkLength = e.target.value as TalkLength; })}>
+                {LENGTHS.map((l) => <option key={l.id} value={l.id}>{l.label}: {l.example}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="row small" style={{ marginTop: 12, gap: 8, cursor: "pointer" }}>
+            <input type="checkbox" checked={data.settings.popups !== false}
+              onChange={(e) => update((d) => { d.settings.popups = e.target.checked; })} />
+            Show a rival's message when I open the app
+          </label>
+          <p className="small muted" style={{ marginBottom: 0 }}>Rivals with AI switched on write their own messages instead.</p>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/**
  * Your rivals: a name and a photo for each of the five rivals (plus your own
  * photo). Photos are shrunk to a small square and stored PRIVATELY in your
  * Supabase storage. Nothing here reveals a rival's level.
@@ -344,11 +394,6 @@ function RivalPhotos() {
         stronger. Photos are stored privately in your own cloud storage, cropped to a square. Under your photo you
         can set a race name; your player card keeps the name above.
       </p>
-      <label className="row small" style={{ marginBottom: 14, gap: 8, cursor: "pointer" }}>
-        <input type="checkbox" checked={data.settings.popups !== false}
-          onChange={(e) => update((d) => { d.settings.popups = e.target.checked; })} />
-        Show a rival's trash talk when I open the app
-      </label>
       <div className="photo-grid">
         {PEOPLE.map((id) => (
           <div key={id} className="photo-slot">

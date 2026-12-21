@@ -378,3 +378,8 @@ export function headToHead(table: RaceTable, id: RivalId): { wins: number; losse
   });
   return { wins, losses, days };
 }
+
+/** Whether rivals are switched on (older accounts without the setting: on). */
+export function rivalsOn(data: AppData): boolean {
+  return data.settings.rivalsOn !== false;
+}

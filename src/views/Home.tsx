@@ -6,7 +6,7 @@ import { PageHead, Panel, ProgressBar } from "../components/ui";
 import { daysBetween, monthKey, niceDate, today, weekdayIndex } from "../lib/dates";
 import { formatHours, goalPace, goalProgress, hoursOn, streak, subjectColor, subjectName } from "../lib/stats";
 import { scoreMonth } from "../lib/scoring";
-import { personName, personStats, raceTable } from "../lib/rivals";
+import { personName, personStats, raceTable, rivalsOn } from "../lib/rivals";
 import RivalAvatar from "../components/RivalAvatar";
 import TodayPlan from "../components/TodayPlan";
 
@@ -49,7 +49,7 @@ export default function Home({ go }: { go: (page: any) => void }) {
             <div className="label">Overall rating this month →</div>
           </div>
         </Panel>
-        <Panel>
+        {rivalsOn(data) && <Panel>
           <div className="stat" onClick={() => go("rivals")} style={{ cursor: "pointer" }}>
             <div className="value">#{place + 1} <span className="muted small">of {ranked.length}</span></div>
             <div className="label">
@@ -61,7 +61,7 @@ export default function Home({ go }: { go: (page: any) => void }) {
               ) : "You lead every rival this week →"}
             </div>
           </div>
-        </Panel>
+        </Panel>}
         <Panel>
           <div className="stat"><div className="value">{streak(data)} 🔥</div><div className="label">Day streak</div></div>
         </Panel>

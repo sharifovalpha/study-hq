@@ -6,6 +6,7 @@
 
 import type { SessionSize } from "./lib/mastery";
 import type { Appearance } from "./lib/appearance";
+import type { TalkLength, TalkTone } from "./lib/talkTones";
 
 export type ID = string;
 
@@ -153,6 +154,15 @@ export interface Settings {
    * the character description you wrote. Off unless you switch it on.
    */
   personas?: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", { ai: boolean; description: string }>>;
+  /**
+   * Whether rivals are switched on. Missing = on (older accounts);
+   * new accounts start with rivals off until they switch them on.
+   */
+  rivalsOn?: boolean;
+  /** How the built-in trash talk sounds. Missing = "playful" (the original lines). */
+  talkTone?: TalkTone;
+  /** How much rivals say. Missing = "short" (one line). */
+  talkLength?: TalkLength;
   /** The day you started using the app; rivals start racing from here. */
   startDate: string;
   availability: WeeklyAvailability;

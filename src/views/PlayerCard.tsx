@@ -10,7 +10,7 @@ import { UNVERIFIED_CREDIT, integrityReport } from "../lib/integrity";
 import { PART_LABELS, PARTS, scoreMonth, weightsFor, type Part } from "../lib/scoring";
 import { formatHours } from "../lib/stats";
 import RivalAvatar from "../components/RivalAvatar";
-import { PEOPLE, personName, type PersonId } from "../lib/rivals";
+import { PEOPLE, personName, rivalsOn, type PersonId } from "../lib/rivals";
 import { scoreRivalMonth } from "../lib/rivalCards";
 
 function tier(r: number | null) {
@@ -48,7 +48,10 @@ export default function PlayerCard() {
   const [month, setMonth] = useState(current);
   const [open, setOpen] = useState<string | null>(null);
   // Whose card is shown: "you" or one of the rivals.
-  const [person, setPerson] = useState<PersonId>("you");
+  const [chosen, setPerson] = useState<PersonId>("you");
+  // With rivals switched off, only your own card exists.
+  const withRivals = rivalsOn(data);
+  const person: PersonId = withRivals ? chosen : "you";
   const card = useMemo(() => scoreMonth(data, month), [data, month]);
   const before = useMemo(() => scoreMonth(data, prevMonth(month)), [data, month]);
   const hasBefore = prevMonth(month) >= monthKey(data.settings.startDate);
@@ -91,14 +94,14 @@ export default function PlayerCard() {
         </select>
       </PageHead>
 
-      {/* Whose card to show */}
-      <div className="tabs">
+      {/* Whose card to show (only when rivals are on) */}
+      {withRivals && <div className="tabs">
         {PEOPLE.map((p) => (
           <button key={p} className={person === p ? "active" : ""} onClick={() => setPerson(p)}>
             <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><RivalAvatar id={p} size={20} />{selectorName(p)}</span>
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="card-wrap">
         <div>
@@ -134,7 +137,7 @@ export default function PlayerCard() {
         </div>
 
         <div className="stack" style={{ gap: 16 }}>
-          <Panel title={`Ratings: ${monthLabel(month)}`}>
+          {withRivals && <Panel title={`Ratings: ${monthLabel(month)}`}>
             {ratings.map((r, i) => (
               <div key={r.p} className={`leader ${r.p === person ? "me" : ""}`} style={{ cursor: "pointer" }} onClick={() => setPerson(r.p)}>
                 <span className="place">{i + 1}</span>
@@ -143,7 +146,7 @@ export default function PlayerCard() {
                 <span className="rating">{r.overall ?? "–"}</span>
               </div>
             ))}
-          </Panel>
+          </Panel>}
           {person !== "you" ? (
             <Panel title={`About ${personName(data, person)}'s card`}>
               <div className="small muted stack" style={{ gap: 6 }}>

@@ -71,6 +71,10 @@ export function createDefaultData(): AppData {
  * (createDefaultData above, with example subjects, is kept for the automatic tests.)
  */
 export function createEmptyData(): AppData {
-  return { ...createDefaultData(), tracks: [], subjects: [], topics: [] };
+  const data = createDefaultData();
+  // Rivals start switched off (turn them on in Settings → Your rivals), with a
+  // kind tone and one-line messages ready for when they do.
+  data.settings = { ...data.settings, rivalsOn: false, talkTone: "warm", talkLength: "short" };
+  return { ...data, tracks: [], subjects: [], topics: [] };
 }
 
