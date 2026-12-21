@@ -63,7 +63,7 @@ def build(verbose=False):
 def music(total, voice):
     """background track: 200 s loop with crossfades, about 19 dB under the voice, dipping a little more while he speaks"""
     m = load('music', 'highpass=f=60,equalizer=f=2200:t=q:w=0.8:g=-4,loudnorm=I=-24:TP=-6:LRA=6,aresample=48000'); on = np.where(np.abs(m) > 2e-3)[0]; m = m[on[0]:on[-1]]
-    n, c = int(total * R), 5 * R; m = m[:len(m) - 2 * R]; out = np.zeros(n + len(m)); u = np.linspace(0, 1, c); m[:c] *= np.sin(u * np.pi / 2); m[-c:] *= np.cos(u * np.pi / 2); i = 0
+    n, c = len(voice), 5 * R; m = m[:len(m) - 2 * R]; out = np.zeros(n + len(m)); u = np.linspace(0, 1, c); m[:c] *= np.sin(u * np.pi / 2); m[-c:] *= np.cos(u * np.pi / 2); i = 0
     while i < n: out[i:i + len(m)] += m; i += len(m) - c
     out = out[:n]; h = R // 50; e = np.sqrt(np.add.reduceat(voice[:n] ** 2, np.arange(0, n, h)) / h); act = (e > .01).astype(float)
     k = np.ones(45) / 45; g = np.interp(np.arange(n), np.arange(len(act)) * h, np.convolve(act, k, 'same')); g = 10 ** ((-5 - 4 * g) / 20)
