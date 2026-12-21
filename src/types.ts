@@ -201,4 +201,17 @@ export interface AppData {
   aiTalk?: { date: string; lines: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", string>> };
   /** Your chats with each rival (the most recent messages are kept). */
   aiChats?: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", ChatMessage[]>>;
+  /** Your choices for today's plan on Home (ignored once the date has passed). */
+  dayPlan?: DayPlanChoices;
+}
+
+/** What you decided for today's plan: these always beat the algorithm. */
+export interface DayPlanChoices {
+  date: string;
+  /** Study time for today in minutes, if you changed it (else: Plan's free hours). */
+  minutes?: number;
+  /** "I want to study this today": put first, in this order. */
+  picks: { subjectId: ID; minutes: number }[];
+  /** Subjects left out of today's plan. */
+  skips: ID[];
 }

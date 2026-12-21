@@ -8,6 +8,7 @@ import { formatHours, goalPace, goalProgress, hoursOn, streak, subjectColor, sub
 import { scoreMonth } from "../lib/scoring";
 import { personName, personStats, raceTable } from "../lib/rivals";
 import RivalAvatar from "../components/RivalAvatar";
+import TodayPlan from "../components/TodayPlan";
 
 export default function Home({ go }: { go: (page: any) => void }) {
   const { data } = useStore();
@@ -30,6 +31,9 @@ export default function Home({ go }: { go: (page: any) => void }) {
       <PageHead title={`${greeting}${data.settings.playerName !== "Me" ? `, ${data.settings.playerName}` : ""}`} subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}>
         <button className="btn primary" onClick={() => go("log")}>+ Log study</button>
       </PageHead>
+
+      {/* What to study now + today's plan (formula-based, instant). */}
+      <TodayPlan go={go} />
 
       <div className="grid three" style={{ marginBottom: 16 }}>
         <Panel>
