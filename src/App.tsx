@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "./components/ui";
 import TalkPopup from "./components/TalkPopup";
 import TimerBadge from "./components/TimerBadge";
+import ThemeLayer from "./components/ThemeLayer";
 import { ensureDailyAiTalk } from "./lib/ai";
 import { today } from "./lib/dates";
 import { useStore } from "./store/StoreContext";
@@ -61,6 +62,9 @@ export default function App() {
   const View = PAGES.find((p) => p.id === page)!.view;
 
   return (
+    <>
+    {/* Your look from Settings → Appearance, and the background behind everything. */}
+    <ThemeLayer />
     <div className="shell">
       <nav className="nav">
         <div className="brand">
@@ -85,5 +89,6 @@ export default function App() {
       {/* Small live timer on every page except Log (which shows the big one). */}
       <TimerBadge hidden={page === "log"} onOpen={() => go("log")} />
     </div>
+    </>
   );
 }

@@ -9,6 +9,12 @@ import { TimerProvider } from "./store/TimerContext";
 import { createCloudBackend } from "./store/cloudBackend";
 import { supabase } from "./lib/supabase";
 import "./styles.css";
+import { applyAppearance, cachedAppearance } from "./lib/appearance";
+
+// Open in your look straight away (remembered from last time), even before
+// you're logged in or your data has loaded.
+const remembered = cachedAppearance();
+if (remembered) applyAppearance(remembered);
 
 // Registers the "service worker": a small background script that lets the
 // app be installed and open offline. It updates itself when a new version ships.

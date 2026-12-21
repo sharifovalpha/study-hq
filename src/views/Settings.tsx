@@ -9,6 +9,7 @@ import { createDefaultData } from "../lib/defaults";
 import type { AppData } from "../types";
 import { supabase } from "../lib/supabase";
 import { subjectHasData } from "../lib/subjects";
+import AppearancePanel from "../components/Appearance";
 import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
 import { PEOPLE, RIVAL_IDS, personName, type PersonId, type RivalId } from "../lib/rivals";
 import { PERSONA_MAX, suggestedPersona } from "../lib/ai";
@@ -53,6 +54,8 @@ export default function Settings() {
             </label>
           </div>
         </Panel>
+
+        <AppearancePanel />
 
         <Panel title="Tracks" action={
           <button className="btn small" onClick={() => update((d) => { d.tracks.push({ id: uid(), name: "New track", color: "#f472b6", weight: 1 }); })}>+ Track</button>

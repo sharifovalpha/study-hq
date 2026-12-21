@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 
 import type { SessionSize } from "./lib/mastery";
+import type { Appearance } from "./lib/appearance";
 
 export type ID = string;
 
@@ -133,6 +134,8 @@ export interface TestResult {
 export type WeeklyAvailability = [number, number, number, number, number, number, number];
 
 export interface Settings {
+  /** Your look: theme, accent colour, font, text size, background. Missing = default (Midnight). */
+  appearance?: Appearance;
   /** Name printed on your player card. */
   playerName: string;
   /** Your name in the race (Rivals page, trash talk, pop-ups). Missing = your player card name. */

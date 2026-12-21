@@ -178,14 +178,14 @@ export default function Rivals() {
         <div style={{ width: "100%", height: 300 }}>
           <ResponsiveContainer>
             <LineChart data={chartRows} margin={{ top: 14, right: 38, left: -18, bottom: 0 }}>
-              <CartesianGrid stroke="#26324d" strokeDasharray="3 3" />
-              <XAxis dataKey="date" tickFormatter={(d) => (d === "start" ? "Start" : niceDate(String(d)))} stroke="#8b96ad" fontSize={12} minTickGap={24} />
-              <YAxis stroke="#8b96ad" fontSize={12} unit={metric === "hours" ? "h" : ""} />
+              <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" />
+              <XAxis dataKey="date" tickFormatter={(d) => (d === "start" ? "Start" : niceDate(String(d)))} stroke="var(--muted)" fontSize={12} minTickGap={24} />
+              <YAxis stroke="var(--muted)" fontSize={12} unit={metric === "hours" ? "h" : ""} />
               <Tooltip
                 labelFormatter={(d) => (d === "start" ? "Start of window" : niceDate(String(d)) + (d === today() ? " (so far)" : ""))}
                 formatter={(v: number, id: string) => [`${v} ${metricInfo.unit}`, personName(data, id as PersonId)]}
                 itemSorter={(item) => -(item.value as number)}
-                contentStyle={{ background: "#131c31", border: "1px solid #26324d", borderRadius: 10 }}
+                contentStyle={{ background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 10 }}
               />
               {PEOPLE.filter((p) => !hidden.has(p)).map((p) => (
                 <Line key={p} dataKey={p} stroke={personColor(p)} isAnimationActive={false}
@@ -205,7 +205,7 @@ export default function Rivals() {
                             clipPath={`url(#marker-clip-${p})`} preserveAspectRatio="xMidYMid slice" />
                         ) : (
                           <>
-                            <circle cx={props.x} cy={props.y} r={10} fill="#131c31" />
+                            <circle cx={props.x} cy={props.y} r={10} fill="var(--panel)" />
                             <text x={props.x} y={props.y} dy={3} textAnchor="middle" fontSize={8} fontWeight={700} fill={personColor(p)}>
                               {initials(personName(data, p))}
                             </text>

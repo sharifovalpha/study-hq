@@ -9,7 +9,7 @@ import { addDays, monthEnd, monthKey, monthStart, niceDate, today } from "../lib
 import { formatHours, hoursBetween, streak, weeklyHoursByTrack } from "../lib/stats";
 import { expectedDays, isActiveOn } from "../lib/subjects";
 
-const tooltipStyle = { background: "#131c31", border: "1px solid #26324d", borderRadius: 10 };
+const tooltipStyle = { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 10 };
 
 export default function Stats() {
   const { data } = useStore();
@@ -60,9 +60,9 @@ export default function Stats() {
           <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
               <BarChart data={weekly} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid stroke="#26324d" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="week" tickFormatter={(w) => niceDate(String(w))} stroke="#8b96ad" fontSize={12} />
-                <YAxis stroke="#8b96ad" fontSize={12} />
+                <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="week" tickFormatter={(w) => niceDate(String(w))} stroke="var(--muted)" fontSize={12} />
+                <YAxis stroke="var(--muted)" fontSize={12} />
                 <Tooltip contentStyle={tooltipStyle} labelFormatter={(w) => `Week of ${niceDate(String(w))}`} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 {data.tracks.map((t) => <Bar key={t.id} dataKey={t.name} stackId="a" fill={t.color} />)}
@@ -87,9 +87,9 @@ export default function Stats() {
               <div style={{ width: "100%", height: 240 }}>
                 <ResponsiveContainer>
                   <LineChart data={testRows} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid stroke="#26324d" strokeDasharray="3 3" />
-                    <XAxis dataKey="date" tickFormatter={niceDate} stroke="#8b96ad" fontSize={12} />
-                    <YAxis domain={[0, 100]} stroke="#8b96ad" fontSize={12} />
+                    <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" />
+                    <XAxis dataKey="date" tickFormatter={niceDate} stroke="var(--muted)" fontSize={12} />
+                    <YAxis domain={[0, 100]} stroke="var(--muted)" fontSize={12} />
                     <Tooltip contentStyle={tooltipStyle} labelFormatter={(d) => niceDate(String(d))}
                       formatter={(v: number, name: string) => [`${v}%`, name]} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
