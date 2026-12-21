@@ -240,7 +240,15 @@ describe("mastery and efficiency race", () => {
 
   it("scales points by material covered (missing size = Medium)", () => {
     expect(sizeMultiplier(undefined)).toBe(1);
-    expect(SESSION_SIZES.map((z) => sizeMultiplier(z.id))).toEqual([0.5, 1, 2, 4]);
+    expect(SESSION_SIZES.map((z) => sizeMultiplier(z.id))).toEqual([0.5, 1, 2, 4, 8]);
+    expect(SESSION_SIZES.map((z) => z.level)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("gives few points per hour for 5 h spent on one short test", () => {
+    const shortTest = ratingPoints(10, 0, "2027-01-01", "small") / 5; // 5 pts / 5 h = 1 pt/h
+    const chapter = ratingPoints(10, 0, "2027-01-01", "huge") / 5; //   40 pts / 5 h = 8 pts/h
+    expect(shortTest).toBeCloseTo(1);
+    expect(chapter / shortTest).toBeCloseTo(8);
   });
 
   it("no longer calls 5 h through a huge chunk far less efficient than 20 min on a small one", () => {

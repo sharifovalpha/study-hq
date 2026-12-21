@@ -23,7 +23,7 @@ const METRICS: { id: Metric; label: string; unit: string; help: string }[] = [
   { id: "hours", label: "Hours", unit: "h", help: "Total hours studied. The steeper a line climbs, the more that person studied." },
   {
     id: "mastery", label: "Mastery gained", unit: "pts",
-    help: "From 20 Dec 2026 every session earns points: its mastery rating (10 = 10 pts; higher levels are worth more, 9 → 10 = 1.5 pts) × material covered (Small ×0.5, Large ×2, Huge ×4). Tests count fully; self-ratings half. Earlier points use the old rules (topic levels gained) and are unchanged."
+    help: "From 20 Dec 2026 every session earns points: its mastery rating (10 = 10 pts; higher levels are worth more, 9 → 10 = 1.5 pts) × size of material finished (1 short test ×0.5, 2 one topic ×1, 3 a couple of topics ×2, 4 a chapter ×4, 5 several chapters ×8). Tests count fully; self-ratings half. Earlier points use the old rules (topic levels gained) and are unchanged."
   },
   {
     id: "efficiency", label: "Efficiency", unit: "pts/h",

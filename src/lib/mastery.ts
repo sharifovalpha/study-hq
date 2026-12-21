@@ -33,20 +33,36 @@ export function masteryPercent(level: number): number {
 //   points = levelPoints(rating) × size of the material covered × (test 1, self-rating ½)
 // - The rating = how well you mastered what you covered IN THAT SESSION, so a
 //   topic you keep rating 10 keeps earning (topics just keep things organized).
-// - Size = how much material the session covered (not how long it took), so
-//   5 h through a huge chunk isn't "less efficient" than 20 min on a tiny one.
+// - Size (1–5) = how much material the session FINISHED (not how long it took),
+//   so 5 h through a whole chapter isn't "less efficient" than 20 min on one
+//   short test – and 5 h on one short test can't pass as a big session.
 // - Higher levels are worth more: reaching 10 is harder than reaching 2.
 
-/** How much material a session covered. Missing = "medium". */
-export type SessionSize = "small" | "medium" | "large" | "huge";
+/**
+ * How much material a session FINISHED, on a 1–5 scale (content, not time).
+ * Stored under these ids (kept from an earlier version, so old logs still work):
+ *   small = 1, medium = 2 (default), large = 3, huge = 4, unit = 5.
+ * Missing = "medium" (size 2).
+ */
+export type SessionSize = "small" | "medium" | "large" | "huge" | "unit";
 
-/** The sizes, smallest first, with their point multipliers. */
-export const SESSION_SIZES: { id: SessionSize; label: string; multiplier: number; example: string }[] = [
-  { id: "small", label: "Small", multiplier: 0.5, example: "about ½ hour's material" },
-  { id: "medium", label: "Medium", multiplier: 1, example: "about 1 hour's material" },
-  { id: "large", label: "Large", multiplier: 2, example: "about 2 hours' material" },
-  { id: "huge", label: "Huge", multiplier: 4, example: "4+ hours' material" }
+/**
+ * The sizes, smallest first. Each size is about twice the content of the one
+ * before, so it earns twice the points. Spending 5 h on one short test (size 1)
+ * therefore earns few points per hour; finishing a chapter (size 4) earns many.
+ */
+export const SESSION_SIZES: { id: SessionSize; level: number; multiplier: number; example: string }[] = [
+  { id: "small", level: 1, multiplier: 0.5, example: "a few problems or one short test" },
+  { id: "medium", level: 2, multiplier: 1, example: "one topic" },
+  { id: "large", level: 3, multiplier: 2, example: "a couple of topics" },
+  { id: "huge", level: 4, multiplier: 4, example: "a whole chapter" },
+  { id: "unit", level: 5, multiplier: 8, example: "several chapters or a whole unit" }
 ];
+
+/** The 1–5 number for a size (missing = 2). */
+export function sizeLevel(size: SessionSize | undefined): number {
+  return SESSION_SIZES.find((s) => s.id === size)?.level ?? 2;
+}
 
 /**
  * Session points count for ratings from this date. Older ratings keep their
@@ -64,7 +80,7 @@ export function ratingPoints(value: number, previous: number, date: string, size
   return levelPoints(value) * sizeMultiplier(size);
 }
 
-/** The point multiplier for a session's size (×0.5, ×1, ×2 or ×4). Missing = Medium. */
+/** The point multiplier for a session's size (×0.5, ×1, ×2, ×4 or ×8). Missing = size 2 (×1). */
 export function sizeMultiplier(size: SessionSize | undefined): number {
   return SESSION_SIZES.find((s) => s.id === size)?.multiplier ?? 1;
 }

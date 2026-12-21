@@ -9,7 +9,7 @@ import { activeSubjects } from "../lib/subjects";
 import { PageHead, Panel, SubjectSelect } from "../components/ui";
 import TopicCombobox from "../components/TopicCombobox";
 import TimerPanel from "../components/TimerPanel";
-import { MASTERY_LEVELS, MASTERY_MAX, SESSION_SIZES, type SessionSize } from "../lib/mastery";
+import { MASTERY_LEVELS, MASTERY_MAX, SESSION_SIZES, sizeLevel, type SessionSize } from "../lib/mastery";
 import { niceDate, today } from "../lib/dates";
 import { formatHours, subjectColor, subjectName } from "../lib/stats";
 import { activeTopics, findTopic, topicName } from "../lib/topics";
@@ -111,11 +111,11 @@ function Sessions() {
           <label className="field">Topic (required)
             <TopicCombobox subjectId={subjectId} value={topicText} onChange={setTopicText} placeholder="Type or pick a topic" />
           </label>
-          <label className="field">Material covered
+          <label className="field">Size of material finished
             <select value={size} onChange={(e) => setSize(e.target.value as SessionSize)}
-              title="How much material this session got through (not how long it took). Bigger = more mastery points.">
+              title="How much content you FINISHED this session (not how long it took). Bigger = more mastery points.">
               {SESSION_SIZES.map((z) => (
-                <option key={z.id} value={z.id}>{z.label} ×{z.multiplier} · {z.example}</option>
+                <option key={z.id} value={z.id}>{z.level} · {z.example} (×{z.multiplier})</option>
               ))}
             </select>
           </label>
@@ -167,8 +167,8 @@ function Sessions() {
         </form>
         <p className="small muted" style={{ marginBottom: 0 }}>
           With a test, mastery uses your last {TESTS_FOR_MASTERY} tests on the topic (longer sessions count more):
-          your % rounded to the nearest 10 (85% → 9, 72% → 7). Material covered = how much content the session got
-          through, not how long it took: a Large session earns 2× the points of a Medium one.
+          your % rounded to the nearest 10 (85% → 9, 72% → 7). Size = how much content you
+          finished (1 = a short test … 5 = several chapters), not how long it took. Each size up earns 2× the points.
         </p>
       </Panel>
       <Panel title="Recent sessions">
@@ -186,7 +186,7 @@ function Sessions() {
                     {niceDate(s.date)}
                     {test && ` · test ${Math.round(testPercent(test))}%`}
                     {rating && ` · mastery ${rating.value}${rating.source === "test" ? " (auto)" : ""}`}
-                    {rating?.size && rating.size !== "medium" && ` · ${rating.size}`}
+                    {rating?.size && rating.size !== "medium" && ` · size ${sizeLevel(rating.size)}`}
                     {s.note && ` · ${s.note}`}
                   </div>
                 </div>
