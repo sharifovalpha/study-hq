@@ -16,6 +16,7 @@
 import type { SessionSize } from "./mastery";
 import type { AppData, TestResult, Topic } from "../types";
 import { uid } from "./id";
+import { today } from "./dates";
 import { resolveTopic } from "./topics";
 import { MASTERY_MAX } from "./mastery";
 
@@ -110,6 +111,8 @@ export interface SessionInput {
   manualMastery: number | null;
   /** How much material this session covered. Missing = medium. */
   size?: SessionSize;
+  /** Minutes measured by the in-app timer (when logged from the timer). */
+  timedMinutes?: number;
 }
 
 /** Checks a session before saving. Returns a message to show, or null if it's fine. */
@@ -133,7 +136,8 @@ export function logSession(draft: AppData, input: SessionInput): string {
   const sessionId = uid();
   draft.sessions.push({
     id: sessionId, subjectId: input.subjectId, topicId, date: input.date, minutes: input.minutes,
-    note: input.note || undefined
+    note: input.note || undefined, loggedOn: today(),
+    ...(input.timedMinutes ? { timedMinutes: Math.min(input.minutes, input.timedMinutes) } : {})
   });
 
   let level: number;

@@ -5,7 +5,8 @@
 import { useMemo, useState } from "react";
 import { useStore } from "../store/StoreContext";
 import { Delta, PageHead, Panel } from "../components/ui";
-import { monthKey, monthLabel, prevMonth, today } from "../lib/dates";
+import { monthEnd, monthKey, monthLabel, monthStart, niceDate, prevMonth, today } from "../lib/dates";
+import { UNVERIFIED_CREDIT, integrityReport } from "../lib/integrity";
 import { PART_LABELS, PARTS, scoreMonth, weightsFor, type Part } from "../lib/scoring";
 import { formatHours } from "../lib/stats";
 import RivalAvatar from "../components/RivalAvatar";
@@ -129,6 +130,7 @@ export default function PlayerCard() {
           <p className="small muted">
             Card colour: bronze &lt;50 · silver 50–69 · gold 70–84 · elite 85+.
           </p>
+          {person === "you" && <HonestyCheck month={month} />}
         </div>
 
         <div className="stack" style={{ gap: 16 }}>
@@ -212,7 +214,7 @@ export default function PlayerCard() {
                 <div style={{ marginTop: 6 }}>
                   Overall comes straight from these five marks about all your study. Consistency is 70% your total hours vs your
                   total weekly targets (so a big week in one subject covers another, up to 100%) and 30% each subject on its own,
-                  so a neglected subject still shows. Track weights decide how much each track's tests, topics and hours count.
+                  so a neglected subject still shows. Hours measured by the timer count fully; typed-in hours count 75%. Track weights decide how much each track's tests, topics and hours count.
                   Marks with no data are skipped, not counted as zero. Subject and track scores in the breakdown are for insight
                   and aren't averaged into Overall. Change track weights and weekly targets (0 = not started yet) in Settings.
                 </div>
@@ -225,3 +227,40 @@ export default function PlayerCard() {
     </>
   );
 }
+
+/**
+ * Honesty check under your card: how much of this month's study was measured
+ * by the timer, plus warnings. It doesn't change the rating by itself (typed-in
+ * time already counts 75%); it makes cheating visible. See lib/integrity.ts.
+ */
+function HonestyCheck({ month }: { month: string }) {
+  const { data } = useStore();
+  const r = useMemo(() => integrityReport(data, monthStart(month), monthEnd(month)), [data, month]);
+  if (r.sessions === 0) return null; // nothing logged with honesty checks this month (e.g. older months)
+  const pct = r.timedPercent ?? 0;
+  const colour = pct >= 80 ? "var(--good)" : pct >= 50 ? "var(--warn)" : "var(--bad)";
+  const warnings: string[] = [];
+  if (r.late) warnings.push(`${r.late} late log${r.late > 1 ? "s" : ""} (more than 2 days after)`);
+  if (r.bigClaims) warnings.push(`${r.bigClaims} size 4–5 session${r.bigClaims > 1 ? "s" : ""} without a test`);
+  if (r.unusualDays.length) warnings.push(`Unusually long day${r.unusualDays.length > 1 ? "s" : ""}: ${r.unusualDays.map(niceDate).join(", ")}`);
+  return (
+    <div className="panel" style={{ marginTop: 12 }}>
+      <div className="row between">
+        <b>Honesty check</b>
+        <span style={{ color: colour, fontWeight: 700 }}>{pct}% timed</span>
+      </div>
+      <div className="small muted" style={{ marginTop: 4 }}>
+        {Math.round((r.timedMinutes / 60) * 10) / 10} of {Math.round((r.minutes / 60) * 10) / 10} h measured by the timer.
+        Typed-in time counts {UNVERIFIED_CREDIT * 100}%.
+      </div>
+      {warnings.length > 0 ? (
+        <ul className="small" style={{ margin: "8px 0 0", paddingLeft: 18, color: "var(--warn)" }}>
+          {warnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      ) : (
+        <div className="small" style={{ marginTop: 8, color: "var(--good)" }}>No warnings this month.</div>
+      )}
+    </div>
+  );
+}
+

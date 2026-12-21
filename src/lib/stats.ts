@@ -3,6 +3,7 @@
 import type { AppData, Goal } from "../types";
 import { addDays, daysBetween, startOfWeek, today, weekdayIndex } from "./dates";
 import { masteryOn, weightedTestAverage } from "./sessions";
+import { creditedMinutes } from "./integrity";
 
 export function hoursOn(data: AppData, date: string): number {
   return data.sessions.filter((s) => s.date === date).reduce((sum, s) => sum + s.minutes, 0) / 60;
@@ -40,7 +41,10 @@ export function subjectColor(data: AppData, id?: string): string {
 export function goalProgress(data: AppData, goal: Goal, asOf: string = today()): { value: number; progress: number; label: string } {
   const end = goal.deadline < asOf ? goal.deadline : asOf;
   if (goal.metric === "hours") {
-    const value = hoursBetween(data, goal.startDate, end, goal.subjectId);
+    // Counted hours: timer-measured fully, typed-in at 75% (see lib/integrity.ts).
+    const value = data.sessions
+      .filter((s) => s.date >= goal.startDate && s.date <= end && (!goal.subjectId || s.subjectId === goal.subjectId))
+      .reduce((sum, s) => sum + creditedMinutes(s), 0) / 60;
     return { value, progress: Math.min(1, value / goal.target), label: `${value.toFixed(1)} / ${goal.target} h` };
   }
   if (goal.metric === "score") {

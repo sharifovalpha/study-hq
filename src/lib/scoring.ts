@@ -33,6 +33,7 @@
 //     averaged into Overall, so unstarted subjects can't drag it down.
 // ---------------------------------------------------------------------------
 
+import { creditedMinutes } from "./integrity";
 import type { AppData, Subject, TestResult, Topic } from "../types";
 import { monthEnd, monthStart, today } from "./dates";
 import { completionDate, expectedDays } from "./subjects";
@@ -152,7 +153,8 @@ export function scoreMonth(data: AppData, month: string, now: string = today()):
     const topics = data.topics.filter((t) => t.subjectId === subject.id && !t.archived);
     const deadlines = data.deadlines.filter((d) => d.subjectId === subject.id && inMonth(d.dueDate));
 
-    const hours = sessions.reduce((sum, s) => sum + s.minutes, 0) / 60;
+    // Timer-measured minutes count fully, typed-in ones 75% (see lib/integrity.ts).
+    const hours = sessions.reduce((sum, s) => sum + creditedMinutes(s), 0) / 60;
 
     const results = testsAverage(data, tests, v2);
 

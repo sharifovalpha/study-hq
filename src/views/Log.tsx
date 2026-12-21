@@ -10,7 +10,8 @@ import { PageHead, Panel, SubjectSelect } from "../components/ui";
 import TopicCombobox from "../components/TopicCombobox";
 import TimerPanel from "../components/TimerPanel";
 import { MASTERY_LEVELS, MASTERY_MAX, SESSION_SIZES, sizeLevel, type SessionSize } from "../lib/mastery";
-import { niceDate, today } from "../lib/dates";
+import { daysBetween, niceDate, today } from "../lib/dates";
+import { LATE_AFTER_DAYS, UNVERIFIED_CREDIT, checkLimits, isLate, timedMinutes } from "../lib/integrity";
 import { formatHours, subjectColor, subjectName } from "../lib/stats";
 import { activeTopics, findTopic, topicName } from "../lib/topics";
 import {
@@ -42,6 +43,8 @@ function Sessions() {
   const [manualMastery, setManualMastery] = useState<number | null>(null);
   const [saved, setSaved] = useState("");
   const [fromTimer, setFromTimer] = useState(false);
+  // Minutes measured by the timer (null = typed in). Timed minutes count fully, typed-in ones 75%.
+  const [timerMinutes, setTimerMinutes] = useState<number | null>(null);
   // How much material this session covered (bigger = more mastery points).
   const [size, setSize] = useState<SessionSize>("medium");
 
@@ -50,6 +53,7 @@ function Sessions() {
     setMinutes(mins);
     setDate(startedOn);
     setFromTimer(true);
+    setTimerMinutes(mins);
     setSaved("");
     window.setTimeout(() => {
       const topicBox = document.querySelector<HTMLInputElement>(".session-form [role=combobox]");
@@ -72,8 +76,8 @@ function Sessions() {
 
   const add = (e: FormEvent) => {
     e.preventDefault();
-    const input = { subjectId, topicText, date, minutes, note, testPercent: percent, manualMastery, size };
-    const error = validateSession(input);
+    const input = { subjectId, topicText, date, minutes, note, testPercent: percent, manualMastery, size, timedMinutes: timerMinutes ?? undefined };
+    const error = validateSession(input) ?? checkLimits(data, input);
     if (error) return alert(error);
     // Saves the session, its test (if any) and its mastery rating together.
     update((d) => { logSession(d, input); });
@@ -83,6 +87,7 @@ function Sessions() {
     setTestText("");
     setManualMastery(null);
     setFromTimer(false);
+    setTimerMinutes(null);
     setSize("medium");
   };
 
@@ -121,6 +126,14 @@ function Sessions() {
           </label>
           <label className="field">Date <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
           <label className="field">Minutes <input type="number" min={1} step={1} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
+          <div className="small" style={{ flexBasis: "100%", color: timerMinutes ? "var(--good)" : "var(--muted)" }}>
+            {timerMinutes
+              ? <>✓ {timerMinutes} min measured by the timer: counts fully{minutes > timerMinutes && <> (the extra {minutes - timerMinutes} min typed in count {UNVERIFIED_CREDIT * 100}%)</>}.</>
+              : <>Typed-in time counts {UNVERIFIED_CREDIT * 100}% on your card and in the race. Use the timer above to count fully.</>}
+            {daysBetween(date, today()) > LATE_AFTER_DAYS && (
+              <div style={{ color: "var(--warn)" }}>This is more than {LATE_AFTER_DAYS} days ago: it will be marked as a late log on your card.</div>
+            )}
+          </div>
           <div className="row" style={{ flexBasis: "100%", gap: 6 }}>
             {[25, 50, 90, 120].map((m) => (
               <button type="button" key={m} className="btn small" onClick={() => setMinutes(m)}>{m} min</button>
@@ -187,6 +200,8 @@ function Sessions() {
                     {test && ` · test ${Math.round(testPercent(test))}%`}
                     {rating && ` · mastery ${rating.value}${rating.source === "test" ? " (auto)" : ""}`}
                     {rating?.size && rating.size !== "medium" && ` · size ${sizeLevel(rating.size)}`}
+                    {s.loggedOn && (timedMinutes(s) >= s.minutes ? " · ✓ timed" : timedMinutes(s) > 0 ? " · partly timed" : " · typed")}
+                    {isLate(s) && " · late"}
                     {s.note && ` · ${s.note}`}
                   </div>
                 </div>

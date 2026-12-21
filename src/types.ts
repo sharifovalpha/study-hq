@@ -115,6 +115,10 @@ export interface StudySession {
   date: string;
   minutes: number;
   note?: string;
+  /** Minutes measured by the in-app timer (the rest was typed in). See lib/integrity.ts. */
+  timedMinutes?: number;
+  /** The day it was logged. Missing = logged before honesty checks existed (counts fully). */
+  loggedOn?: string;
 }
 
 /** A practice test, quiz or real exam result. */

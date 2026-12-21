@@ -123,8 +123,8 @@ describe("scoring rules", () => {
 
   it("uses minute weighting and goals from December", () => {
     const { data, calc, base } = setup();
-    logSession(data, { ...base, minutes: 120, testPercent: 90 });
-    logSession(data, { ...base, minutes: 30, testPercent: 60 });
+    logSession(data, { ...base, minutes: 120, timedMinutes: 120, testPercent: 90 });
+    logSession(data, { ...base, minutes: 30, timedMinutes: 30, testPercent: 60 });
     // On pace: 10-day goal, 5 days in, half done (hours goal of 5 h; 2.5 h logged above).
     data.goals.push({ id: "g", title: "x", subjectId: calc.id, metric: "hours", target: 5, startDate: "2026-12-01", deadline: "2026-12-11" });
     const card = scoreMonth(data, "2026-12", "2026-12-06");
@@ -136,7 +136,7 @@ describe("scoring rules", () => {
 
   it("gives partial credit for a missed goal", () => {
     const { data, calc, base } = setup();
-    logSession(data, { ...base, minutes: 180, manualMastery: 3 }); // 3 h of a 5 h goal = 60%
+    logSession(data, { ...base, minutes: 180, timedMinutes: 180, manualMastery: 3 }); // timed: 3 h of a 5 h goal = 60%
     data.goals.push({ id: "g", title: "x", subjectId: calc.id, metric: "hours", target: 5, startDate: "2026-12-01", deadline: "2026-12-03" });
     const s = scoreMonth(data, "2026-12", "2026-12-06").tracks.flatMap((t) => t.subjects).find((x) => x.subject.id === calc.id)!;
     expect(s.parts.goals).toBeCloseTo(60);

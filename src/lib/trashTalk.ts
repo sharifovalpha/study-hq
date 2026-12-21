@@ -23,6 +23,7 @@
 import type { AppData, MyTalk } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { streak } from "./stats";
+import { creditedMinutes } from "./integrity";
 import { RIVAL_IDS, rand, rivalHistory, rivalMasteryFor, yourMasteryGains, yourRaceName, type RivalId } from "./rivals";
 
 export type Situation =
@@ -316,7 +317,7 @@ export function dailyTalk(data: AppData, date: string = today()): Talk[] {
   const history = rivalHistory(data, date);
   // Your hours per day, worked out once (much faster than re-adding sessions every time).
   const yourHours = new Map<string, number>();
-  for (const s of data.sessions) yourHours.set(s.date, (yourHours.get(s.date) ?? 0) + s.minutes / 60);
+  for (const s of data.sessions) yourHours.set(s.date, (yourHours.get(s.date) ?? 0) + creditedMinutes(s) / 60);
   const yourMastery = yourMasteryGains(data); // also worked out once
   const firstDay = data.settings.startDate;
   // Lines already used. `day` is a simple day number (0 = start date), which is
@@ -442,7 +443,7 @@ export function comebacks(data: AppData, talks: MyTalk[]): Map<string, Comeback>
   const latest = talks.reduce((m, t) => (t.date > m ? t.date : m), talks[0].date);
   const history = rivalHistory(data, latest);
   const yourHours = new Map<string, number>();
-  for (const s of data.sessions) yourHours.set(s.date, (yourHours.get(s.date) ?? 0) + s.minutes / 60);
+  for (const s of data.sessions) yourHours.set(s.date, (yourHours.get(s.date) ?? 0) + creditedMinutes(s) / 60);
   const yourMastery = yourMasteryGains(data);
 
   for (const talk of talks) {

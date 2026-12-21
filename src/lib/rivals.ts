@@ -25,6 +25,7 @@ import { ratingPoints, SESSION_POINTS_FROM } from "./mastery";
 import type { AppData } from "../types";
 import { addDays, daysBetween, today, weekdayIndex } from "./dates";
 import { hoursOn } from "./stats";
+import { creditedHoursOn } from "./integrity";
 
 /** The five rival slots. Their names, photos and (secret) levels are per account. */
 export type RivalId = "r1" | "r2" | "r3" | "r4" | "r5";
@@ -299,7 +300,10 @@ export function raceTable(data: AppData, days: number, now: Date = new Date()): 
 
   const history = rivalHistory(data, todayStr);
   const daily = {} as Record<PersonId, number[]>;
-  daily.you = dates.map((d) => Math.round(hoursOn(data, d) * 10) / 10);
+  // Your race hours: timer-measured fully, typed-in at 75% (see lib/integrity.ts).
+  daily.you = dates.map((d) => Math.round(creditedHoursOn(data, d) * 10) / 10);
+  // Efficiency uses your REAL hours, so skipping the timer never makes you look more efficient.
+  const realDailyYou = dates.map((d) => hoursOn(data, d));
   for (const id of RIVAL_IDS) {
     daily[id] = dates.map((d) => {
       const full = history[id].get(d) ?? 0;
@@ -323,7 +327,9 @@ export function raceTable(data: AppData, days: number, now: Date = new Date()): 
     let mastery = 0;
     cumulative[p] = daily[p].map((h) => Math.round((hours += h) * 10) / 10);
     masteryCumulative[p] = masteryDaily[p].map((m) => Math.round((mastery += m) * 10) / 10);
-    efficiency[p] = cumulative[p].map((h, i) => (h > 0 ? Math.round((masteryCumulative[p][i] / h) * 100) / 100 : null));
+    let real = 0;
+    const effHours = p === "you" ? realDailyYou.map((h) => (real += h)) : cumulative[p];
+    efficiency[p] = effHours.map((h, i) => (h > 0 ? Math.round((masteryCumulative[p][i] / h) * 100) / 100 : null));
   }
   return { dates, daily, cumulative, masteryDaily, masteryCumulative, efficiency };
 }
@@ -352,7 +358,7 @@ export function personStats(data: AppData, table: RaceTable): PersonStats[] {
     ).length;
     const mastery = table.masteryCumulative[id][table.masteryCumulative[id].length - 1] ?? 0;
     return {
-      id, total, mastery, efficiency: total > 0 ? mastery / total : null,
+      id, total, mastery, efficiency: table.efficiency[id][table.efficiency[id].length - 1] ?? null,
       average: hours.length ? total / hours.length : 0, best: Math.max(0, ...hours), daysOff
     };
   }).sort((a, b) => b.total - a.total);
