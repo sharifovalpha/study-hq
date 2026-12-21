@@ -1,27 +1,29 @@
-"""Synthesised sound effects, placed from the same timing plan as the picture. build() -> mono 48 kHz track"""
-import numpy as np
+"""Sound effects (ElevenLabs samples in sounds/, small pings synthesised), placed from the same timing plan as the picture. build() -> mono 48 kHz track"""
+import os, subprocess, numpy as np
 from scipy.signal import butter, sosfilt
 from make import plan, anim_time, SCENES, WRITE
 R = 48000; rng = np.random.default_rng(7)
 db = lambda x, d: x / (np.sqrt((x ** 2).mean()) + 1e-9) * 10 ** (d / 20)
 def band(x, a, b): return sosfilt(butter(2, [a, b], 'band', fs=R, output='sos'), x)
 def tt(d): return np.arange(int(d * R)) / R
-def whoosh(d, lvl=-36):
-    d = max(d, .4); t = tt(d); n = rng.standard_normal(len(t)); u = np.sin(np.pi * t / d)
-    return db((band(n, 180, 500) * (1 - .6 * u) + band(n, 500, 1400) * u) * u ** 1.5, lvl)
-def chop(lvl=-30):
-    t = tt(.22); return db(band(rng.standard_normal(len(t)), 900, 4000) * np.exp(-t * 70) + 1.2 * np.sin(2 * np.pi * (150 * t - 160 * t ** 2)) * np.exp(-t * 28), lvl)
-def riffle(d, lvl=-38):
-    x = np.zeros(int((d + .1) * R)); k = 26
-    for i in range(k):
-        s = int(d * (i / k) ** .8 * R); t = tt(.03); c = band(rng.standard_normal(len(t)), 1500, 5000) * np.exp(-t * 160) * rng.uniform(.6, 1); x[s:s + len(c)] += c[:len(x) - s]
-    return db(x, lvl)
+HERE = os.path.dirname(os.path.abspath(__file__))
+def load(n, af=None):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{HERE}/sounds/{n}.mp3', *(['-af', af] if af else []), '-ac', '1', '-ar', str(R), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(r, np.float32).astype(float)
+def fit(n, d, lvl):
+    """ElevenLabs sample stretched to d seconds (pitch kept), levelled on its loudest 0.3 s, with soft ends"""
+    L = len(load(n)) / R; k = min(2., max(.5, L / d)); x = load(n, f'atempo={k:.4f}'); x = x[max(0, int(np.argmax(np.abs(x) > .25 * np.abs(x).max())) - int(.03 * R)):] if n in ('slice', 'chime') else x; x = x[:int(max(d, .3) * R)]
+    w = int(.3 * R); c = np.cumsum(np.r_[0, x ** 2]); p = np.sqrt((c[w:] - c[:-w]).max() / w) + 1e-9; x = x * 10 ** (lvl / 20) / p
+    q = int(min(.12, d / 5) * R); x[-q:] *= np.linspace(1, 0, q); return x
+def whoosh(d, lvl=-33): return fit('whoosh', max(d, .8), lvl)
+def chop(lvl=-31): return fit('slice', 1., lvl)
+def riffle(d, lvl=-35): return fit('riffle', max(d, .6), lvl)
 def tone(fs, d, lvl, dec=3.5):
     t = tt(d); x = np.zeros(len(t))
     for i, f in enumerate(fs):
         o = int(i * .07 * R); q = t[:len(t) - o]; x[o:] += (np.sin(2 * np.pi * f * q) + .25 * np.sin(4 * np.pi * f * q)) * np.exp(-dec * q) * np.minimum(1, q / .008)
     return db(x * np.minimum(1, (d - t) / .2), lvl)
-chime = lambda: tone([523.25, 659.25, 783.99], 1.7, -34)
+chime = lambda: fit('chime', 2., -31)
 ping = lambda: tone([880], .8, -37, 6)
 wrong = lambda: tone([196, 185], .7, -32, 5)
 def pop(): t = tt(.16); return db(np.sin(2 * np.pi * (260 * t + 900 * t ** 2)) * np.exp(-t * 30), -33)
@@ -57,3 +59,12 @@ def build(verbose=False):
             put(pl[3][0] + .3, chime(), 'chime')
         T += tot
     return (out, log)
+
+def music(total, voice):
+    """background track: 200 s loop with crossfades, about 19 dB under the voice, dipping a little more while he speaks"""
+    m = load('music', 'highpass=f=60,equalizer=f=2200:t=q:w=0.8:g=-4,loudnorm=I=-24:TP=-6:LRA=6,aresample=48000'); on = np.where(np.abs(m) > 2e-3)[0]; m = m[on[0]:on[-1]]
+    n, c = int(total * R), 5 * R; m = m[:len(m) - 2 * R]; out = np.zeros(n + len(m)); u = np.linspace(0, 1, c); m[:c] *= np.sin(u * np.pi / 2); m[-c:] *= np.cos(u * np.pi / 2); i = 0
+    while i < n: out[i:i + len(m)] += m; i += len(m) - c
+    out = out[:n]; h = R // 50; e = np.sqrt(np.add.reduceat(voice[:n] ** 2, np.arange(0, n, h)) / h); act = (e > .01).astype(float)
+    k = np.ones(45) / 45; g = np.interp(np.arange(n), np.arange(len(act)) * h, np.convolve(act, k, 'same')); g = 10 ** ((-5 - 4 * g) / 20)
+    fi, fo = 2 * R, 5 * R; g[:fi] *= np.linspace(0, 1, fi); g[-fo:] *= np.linspace(1, 0, fo); return out * g

@@ -8,7 +8,7 @@ import soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path[:0] = [HERE, ROOT + '/anim']
 from script import SCENES
 FPS, W, H, SR = 30, 1920, 1080, 24000; BG = np.array([10, 16, 38], np.uint8); bgf = BG.astype(float)
-DUR = json.load(open(HERE + '/audio/durations.json')); LEAD, GAP, TAIL = 0.6, 0.45, 1.1; WRITE = 1.1
+DUR = json.load(open(HERE + '/audio/durations.json')); LEAD, GAP, TAIL = 0.6, 0.6, 1.2; WRITE = 1.1
 SC = {s: (m, b) for s, m, b in SCENES}
 
 def plan(sc):
