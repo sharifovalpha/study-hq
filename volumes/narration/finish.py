@@ -18,7 +18,7 @@ v, sr = sf.read(f'{sd}/master.wav'); v = v if v.ndim == 1 else v[:, 0]; assert s
 fx = sfx.build()[0]; k = np.zeros(len(v)); k[:min(len(v), len(fx))] = fx[:len(v)]; mix = v + k; print('peak voice / mix', abs(v).max().round(3), abs(mix).max().round(3))
 sf.write(f'{sd}/mix_raw.wav', mix, sr, subtype='FLOAT'); run('-i', f'{sd}/mix_raw.wav', '-af', 'alimiter=limit=0.84:level=false', f'{sd}/mix.wav')
 open(f'{sd}/list.txt', 'w').write(''.join(f"file '{os.path.abspath(sd)}/{s}.mp4'\n" for s, _, _ in SCENES))
-run('-f', 'concat', '-safe', '0', '-i', f'{sd}/list.txt', '-i', f'{sd}/mix.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', name + '.mp4')
+run('-f', 'concat', '-safe', '0', '-i', f'{sd}/list.txt', '-i', f'{sd}/mix.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-bsf:v', 'h264_metadata=matrix_coefficients=6:colour_primaries=1:transfer_characteristics=1', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', name + '.mp4')
 
 # ---- subtitles: written maths instead of spoken maths
 SUB = [(r'\{([aA])\}', r'\1'), (r'\bd x\b', 'dx'), (r'x to the fourth', 'x⁴'), (r'\b([xyrRaf]|[Bb]ig R|little r|y one|y two|f of x|g of x|f|g) squared', r'\1²'), (r'\b([xra]) cubed', r'\1³'),
