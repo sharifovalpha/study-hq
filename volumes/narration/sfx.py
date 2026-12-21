@@ -9,9 +9,6 @@ def tt(d): return np.arange(int(d * R)) / R
 def whoosh(d, lvl=-36):
     d = max(d, .4); t = tt(d); n = rng.standard_normal(len(t)); u = np.sin(np.pi * t / d)
     return db((band(n, 180, 500) * (1 - .6 * u) + band(n, 500, 1400) * u) * u ** 1.5, lvl)
-def pencil(d=WRITE, lvl=-41):
-    t = tt(d); n = band(rng.standard_normal(len(t)), 1800, 5200); s = np.interp(t, np.arange(0, d + .1, .07), rng.uniform(.1, 1, len(np.arange(0, d + .1, .07))))
-    return db(n * s * np.minimum(1, np.minimum(t / .04, (d - t) / .12)), lvl)
 def chop(lvl=-30):
     t = tt(.22); return db(band(rng.standard_normal(len(t)), 900, 4000) * np.exp(-t * 70) + 1.2 * np.sin(2 * np.pi * (150 * t - 160 * t ** 2)) * np.exp(-t * 28), lvl)
 def riffle(d, lvl=-38):
@@ -49,10 +46,8 @@ def build(verbose=False):
         for e in EV.get(s, []):
             a = when(e[1]); d = max(.4, when(e[2] - .05) - a) if len(e) > 2 else 0
             put(a, {'w': lambda: whoosh(d), 'r': lambda: riffle(d), 'c': chop, 'p': ping, 'o': pop, 'x': wrong}[e[0]](), e[0])
-        lines = sorted((p[0] + f * p[1], i) for b, p in zip(beats, pl) for i, f in b.get('p', [])); prev = -9
+        lines = sorted((p[0] + f * p[1], i) for b, p in zip(beats, pl) for i, f in b.get('p', []))
         for t, i in lines:
-            if t - prev > .3: put(t, pencil(), 'pencil')
-            prev = t
             if i in RESULT.get(s, []): put(t + WRITE * .8, chime(), 'chime')
         if s == 'I':
             for v in (0, .95, 2.1): put(pl[0][0] + v, whoosh(.9), 'w')
