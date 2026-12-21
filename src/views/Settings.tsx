@@ -5,7 +5,7 @@ import { useStore } from "../store/StoreContext";
 import { PageHead, Panel } from "../components/ui";
 import { uid } from "../lib/id";
 import { today } from "../lib/dates";
-import { createDefaultData } from "../lib/defaults";
+import { createEmptyData } from "../lib/defaults";
 import type { AppData } from "../types";
 import { supabase } from "../lib/supabase";
 import { subjectHasData } from "../lib/subjects";
@@ -145,7 +145,7 @@ export default function Settings() {
             <button className="btn" onClick={() => fileInput.current?.click()}>Restore backup…</button>
             <input ref={fileInput} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
             <button className="btn danger" onClick={() => {
-              if (confirm("Delete ALL data and start fresh? Download a backup first if unsure.") && confirm("Really delete everything?")) replaceAll(createDefaultData());
+              if (confirm("Delete ALL data and start fresh? Download a backup first if unsure.") && confirm("Really delete everything?")) replaceAll(createEmptyData());
             }}>Reset everything</button>
           </div>
         </Panel>

@@ -6,6 +6,9 @@
 //   key lives only here, as a Supabase secret (ANTHROPIC_API_KEY).
 //
 // What it does, for a logged-in user only:
+//   0. checks the account is allowed to use AI at all: only the account IDs
+//      listed in the AI_ALLOWED_USERS secret (comma-separated) get in, so
+//      testers' accounts can't spend your API credit. No list = nobody.
 //   1. checks today's AI allowance (DAILY_CAP replies per day, counted in the
 //      database by the use_ai_credit() function – see supabase/sql/ai_usage.sql),
 //   2. asks Claude for a reply in the rival's character,
@@ -139,6 +142,10 @@ Deno.serve(async (req) => {
   });
   const { data: userData } = await supabase.auth.getUser();
   if (!userData?.user) return reply(req, 401, { error: "not_logged_in" });
+
+  // Only accounts on the AI_ALLOWED_USERS list may use AI (checked before any credit is used).
+  const allowed = (Deno.env.get("AI_ALLOWED_USERS") ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!allowed.includes(userData.user.id)) return reply(req, 403, { error: "ai_not_enabled" });
 
   let body: Body;
   try {

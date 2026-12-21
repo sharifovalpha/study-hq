@@ -9,8 +9,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppData } from "../types";
-import { createDefaultData } from "../lib/defaults";
-import { browserBackend, getBrowserFile, type Backend } from "./backend";
+import { createEmptyData } from "../lib/defaults";
+import { browserBackend, type Backend } from "./backend";
 import { tidyData } from "../lib/topics";
 
 export type SyncStatus = "saved" | "saving" | "offline";
@@ -24,22 +24,6 @@ interface StoreValue {
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
-
-/**
- * First login on a device that was used before the cloud existed:
- * take the data saved in this browser (and its uploaded files) to the cloud.
- */
-async function importBrowserData(backend: Backend): Promise<AppData | null> {
-  if (backend === browserBackend) return null;
-  const local = await browserBackend.load();
-  if (!local) return null;
-  for (const m of local.materials) {
-    if (!m.fileKey) continue;
-    const blob = await getBrowserFile(m.fileKey);
-    if (blob) await backend.putFile(m.fileKey, blob);
-  }
-  return local;
-}
 
 export function StoreProvider({ children, backend = browserBackend }: { children: ReactNode; backend?: Backend }) {
   const [data, setData] = useState<AppData | null>(null);
@@ -106,8 +90,10 @@ export function StoreProvider({ children, backend = browserBackend }: { children
           }
           return;
         }
-        const imported = await importBrowserData(backend);
-        const first = imported ? tidyData(imported) : createDefaultData();
+        // A brand-new account always starts empty. (Older versions copied data
+        // left in this browser from before cloud saving; removed so a new
+        // account can never pick up someone else's data on a shared device.)
+        const first = createEmptyData();
         if (cancelled) return;
         setData(first);
         scheduleSave(first);

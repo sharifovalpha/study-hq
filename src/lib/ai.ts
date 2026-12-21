@@ -24,7 +24,7 @@ import { activeSubjects } from "./subjects";
 export const PERSONA_MAX = 8000;
 
 export type AiResult = { ok: true; text: string; remaining?: number } | { ok: false; reason: AiFailure };
-export type AiFailure = "limit" | "offline" | "refused" | "login" | "error";
+export type AiFailure = "limit" | "offline" | "refused" | "login" | "not_enabled" | "error";
 
 /** Is AI switched on for this rival (and does it have something to go on)? */
 export function aiEnabled(data: AppData, id: RivalId): boolean {
@@ -118,6 +118,7 @@ async function invoke(body: Record<string, unknown>): Promise<{ ok: true; data: 
       const status = response?.status;
       if (status === 429) return { ok: false, reason: "limit" };
       if (status === 401) return { ok: false, reason: "login" };
+      if (status === 403) return { ok: false, reason: "not_enabled" };
       if (status === 422) return { ok: false, reason: "refused" };
       if (!status) return { ok: false, reason: "offline" };
       return { ok: false, reason: "error" };
@@ -206,6 +207,8 @@ export function failureText(reason: AiFailure): string {
       return "The AI couldn't answer that one. Try asking differently.";
     case "login":
       return "Please log in again to use AI replies.";
+    case "not_enabled":
+      return "AI rivals aren't switched on for this account. Your rivals still trash talk with their built-in lines.";
     default:
       return "The AI isn't available right now. Is it set up in Supabase? (Settings → Rival personalities.)";
   }

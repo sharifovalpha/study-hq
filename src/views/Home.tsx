@@ -32,8 +32,8 @@ export default function Home({ go }: { go: (page: any) => void }) {
         <button className="btn primary" onClick={() => go("log")}>+ Log study</button>
       </PageHead>
 
-      {/* What to study now + today's plan (formula-based, instant). */}
-      <TodayPlan go={go} />
+      {/* New account: a short guide until the first subject exists. */}
+      {data.subjects.length === 0 ? <div style={{ marginBottom: 16 }}><GettingStarted go={go} /></div> : <TodayPlan go={go} />}
 
       <div className="grid three" style={{ marginBottom: 16 }}>
         <Panel>
@@ -105,3 +105,35 @@ export default function Home({ go }: { go: (page: any) => void }) {
     </>
   );
 }
+
+/** First steps for a brand-new (empty) account. */
+function GettingStarted({ go }: { go: (page: any) => void }) {
+  const { data } = useStore();
+  const steps = [
+    { done: data.tracks.length > 0, text: "Add a track: a big area of your life, e.g. University or Coding. Give it a weight (how much it counts).", page: "settings", button: "Settings" },
+    { done: data.subjects.length > 0, text: "Add subjects to each track, with weekly target hours, e.g. Calculus, 5 h/week. Topics are optional labels.", page: "settings", button: "Settings" },
+    { done: false, text: "Set your free study hours for each weekday, and add deadlines and goals if you have any.", page: "plan", button: "Plan" },
+    { done: false, text: "Study with the timer, then log the session (timed minutes count fully).", page: "log", button: "Log" }
+  ];
+  return (
+    <Panel title="Getting started">
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Welcome to Study HQ! Everything starts at zero and is private to your account. Four quick steps:
+      </p>
+      <ol style={{ paddingLeft: 20, margin: 0 }}>
+        {steps.map((s, i) => (
+          <li key={i} style={{ marginBottom: 10 }}>
+            <div className="row between" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
+              <span style={{ opacity: s.done ? 0.6 : 1 }}>{s.done ? "✓ " : ""}{s.text}</span>
+              <button className="btn small" onClick={() => go(s.page)}>{s.button} →</button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="small muted" style={{ marginBottom: 0 }}>
+        Once you have a subject, this box turns into "What to do now" and your daily plan.
+      </p>
+    </Panel>
+  );
+}
+

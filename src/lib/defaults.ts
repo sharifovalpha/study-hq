@@ -63,3 +63,14 @@ export function createDefaultData(): AppData {
     tests: []
   };
 }
+
+/**
+ * A brand-new account: completely empty (no tracks, subjects or topics), so
+ * every person starts from zero with their own setup. Home shows a short
+ * "Getting started" guide until the first subject exists.
+ * (createDefaultData above, with example subjects, is kept for the automatic tests.)
+ */
+export function createEmptyData(): AppData {
+  return { ...createDefaultData(), tracks: [], subjects: [], topics: [] };
+}
+
