@@ -2,7 +2,7 @@
 
 ## Files
 - Video: `volumes_of_revolution_en.mp4` (10:41, 1080p)
-- Thumbnail: `thumbnail_1280x720.jpg`
+- Thumbnail: `thumbnail_A.jpg` (or `thumbnail_B.jpg`)
 - Subtitles: `volumes_of_revolution_en.srt`, `volumes_of_revolution_ru.srt`, `volumes_of_revolution_uz.srt`
 
 ## Steps
