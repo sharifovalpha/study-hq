@@ -17,7 +17,7 @@ Everyone memorises V = 4/3 πr³. Almost nobody shows you where it comes from.
 
 Spin a half circle → slice the sphere → add up the slices. That's it. Boom!
 
-Full video on my YouTube, link in bio 🔗
+Full video on YouTube: @sharifov_alpha (link in bio 🔗)
 
 (AI voice. Handwriting and explanation are mine.)
 

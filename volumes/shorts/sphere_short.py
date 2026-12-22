@@ -99,7 +99,7 @@ def frame(t):
     for s, z, x in CAP:
         if s <= t < z and x:
             p = 1 if s == 0 else .92 + .08 * ez((t - s) / .12); text(ov, [(x, (W // 2, 1035), bold(round((62 if '\n' in x else 72) * p)), WH + (255,))])
-    if e > 0: text(ov, [('Volumes of Revolution', (W // 2, 1230), ital(92), (255, 205, 110, int(255 * e))), ('from first principles', (W // 2, 1325), ital(56), WH + (int(255 * e),)), ('FULL VIDEO ON YOUTUBE', (W // 2, 1450), bold(44), (110, 215, 255, int(255 * e)))])
+    if e > 0: text(ov, [('Volumes of Revolution', (W // 2, 1230), ital(92), (255, 205, 110, int(255 * e))), ('from first principles', (W // 2, 1325), ital(56), WH + (int(255 * e),)), ('Full video on YouTube', (W // 2, 1430), bold(42), WH + (int(255 * e),)), ('@sharifov_alpha', (W // 2, 1505), bold(60), (110, 215, 255, int(255 * e)))])
     return np.asarray(Image.alpha_composite(Image.fromarray(c.clip(0, 255).astype(np.uint8)).convert('RGBA'), ov).convert('RGB'))
 def _f(k): return frame(k / FPS).tobytes()
 
