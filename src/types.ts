@@ -163,6 +163,8 @@ export interface Settings {
   talkTone?: TalkTone;
   /** How much rivals say. Missing = "short" (one line). */
   talkLength?: TalkLength;
+  /** How long AI rivals' chat replies and comebacks are. Missing = "short". */
+  aiLength?: "short" | "medium" | "long";
   /** The day you started using the app; rivals start racing from here. */
   startDate: string;
   availability: WeeklyAvailability;

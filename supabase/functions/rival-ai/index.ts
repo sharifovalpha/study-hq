@@ -76,7 +76,26 @@ interface Body {
   factsById?: Record<string, string>;
   history?: ChatTurn[];
   message?: string;
+  /** How long chat replies and comebacks should be (Settings → AI reply length). Missing = short. */
+  length?: "short" | "medium" | "long";
 }
+
+/** The reply length the student chose (anything unknown = short). */
+function lengthOf(body: Body): "short" | "medium" | "long" {
+  return body.length === "medium" || body.length === "long" ? body.length : "short";
+}
+
+/** Length instructions for chat replies and comebacks. */
+const CHAT_LENGTH = {
+  short: "keep it short: 1–2 sentences, under 35 words. Only when explaining a study concept, up to about 80 words – clear and to the point.",
+  medium: "a medium reply: about 3–4 sentences, under 80 words. When explaining a study concept, up to about 150 words – clear and to the point.",
+  long: "a fuller reply: up to 2 short paragraphs, under 160 words. When explaining a study concept, up to about 300 words, clear and well structured (a short worked example is welcome)."
+};
+const COMEBACK_LENGTH = {
+  short: "ONE short, punchy sentence of at most 15 words",
+  medium: "2–3 punchy sentences, at most 45 words in total",
+  long: "a short paragraph of 4–5 sentences, at most 90 words in total"
+};
 
 /**
  * Your project's public ("publishable") key, used to check who is logged in.
@@ -125,7 +144,7 @@ How to behave:
 - When asked a study question, answer it properly: correct, clear and simple, with a short example if it helps. Correctness comes before jokes. Then push the student back to studying.
 - Only use the race facts you are given. Never invent numbers. You don't know anyone's hidden level and must not guess one.
 - If the student seems genuinely stressed, sad or unwell, drop the trash talk: be kind, encourage rest, and suggest talking to a friend or their university's student wellbeing service if it sounds serious.
-- Be brief and punchy: short sentences, no long build-ups, no repeating the question.
+- Be punchy: short sentences, no long build-ups, no repeating the question. Follow the length you are asked for.
 - Write plain text: no markdown headings, no bullet lists unless explaining steps.`;
 }
 
@@ -224,10 +243,10 @@ ${facts}`;
     if (body.kind === "comeback") {
       messages = [{
         role: "user",
-        content: `The student just sent you this trash talk: "${clip(body.message, 300)}"\nReply with a comeback in character: ONE short, punchy sentence of at most 15 words, reacting to what they actually wrote or to the race facts.`
+        content: `The student just sent you this trash talk: "${clip(body.message, 300)}"\nReply with a comeback in character: ${COMEBACK_LENGTH[lengthOf(body)]}, reacting to what they actually wrote or to the race facts.`
       }];
       effort = "low";
-      maxTokens = 1500;
+      maxTokens = lengthOf(body) === "short" ? 1500 : 2500;
     } else {
       // Chat: the last few turns, then the new message (conversations must start with the student).
       const history = (body.history ?? []).slice(-10).map((t): Anthropic.Beta.BetaMessageParam => ({
@@ -237,10 +256,10 @@ ${facts}`;
       while (history.length && history[0].role !== "user") history.shift();
       messages = [...history, {
         role: "user",
-        content: `${clip(body.message, 800)}\n\n(Reply in character and keep it short: 1–2 sentences, under 35 words. Only when explaining a study concept, up to about 80 words – clear and to the point.)`
+        content: `${clip(body.message, 800)}\n\n(Reply in character: ${CHAT_LENGTH[lengthOf(body)]})`
       }];
       effort = "medium";
-      maxTokens = 4000;
+      maxTokens = lengthOf(body) === "long" ? 6000 : 4000;
     }
 
     const response = await anthropic.beta.messages.create({

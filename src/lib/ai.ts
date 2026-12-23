@@ -133,6 +133,17 @@ function persona(data: AppData, id: RivalId) {
   return { id, name: personName(data, id), description: data.settings.personas?.[id]?.description ?? "" };
 }
 
+/** How long AI chat replies and comebacks are (Settings → AI reply length). Missing = short. */
+export type AiLength = "short" | "medium" | "long";
+export const AI_LENGTHS: { id: AiLength; label: string }[] = [
+  { id: "short", label: "Short: 1–2 sentences" },
+  { id: "medium", label: "Medium: about 3–4 sentences" },
+  { id: "long", label: "Long: up to 2 paragraphs" }
+];
+export function aiLengthOf(data: AppData): AiLength {
+  return data.settings.aiLength ?? "short";
+}
+
 const common = (data: AppData) => ({ studentName: personName(data, "you"), studying: studyingNow(data) });
 
 /** Ask a rival something in chat (they reply in character). */
@@ -142,14 +153,14 @@ export async function askRival(
   message: string,
   history: { role: "user" | "assistant"; text: string }[]
 ): Promise<AiResult> {
-  const r = await invoke({ kind: "chat", ...common(data), persona: persona(data, id), facts: raceFacts(data, id), history, message });
+  const r = await invoke({ kind: "chat", ...common(data), persona: persona(data, id), facts: raceFacts(data, id), history, message, length: aiLengthOf(data) });
   if (!r.ok) return r;
   return { ok: true, text: String(r.data.text ?? ""), remaining: r.data.remaining as number | undefined };
 }
 
 /** A rival's AI comeback to your daily trash talk. */
 export async function aiComeback(data: AppData, id: RivalId, message: string): Promise<AiResult> {
-  const r = await invoke({ kind: "comeback", ...common(data), persona: persona(data, id), facts: raceFacts(data, id), message });
+  const r = await invoke({ kind: "comeback", ...common(data), persona: persona(data, id), facts: raceFacts(data, id), message, length: aiLengthOf(data) });
   if (!r.ok) return r;
   return { ok: true, text: String(r.data.text ?? ""), remaining: r.data.remaining as number | undefined };
 }

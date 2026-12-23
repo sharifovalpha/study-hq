@@ -13,7 +13,7 @@ import AppearancePanel from "../components/Appearance";
 import RivalAvatar, { forgetFileUrl, squarePhoto } from "../components/RivalAvatar";
 import { PEOPLE, RIVAL_IDS, personName, rivalsOn, type PersonId, type RivalId } from "../lib/rivals";
 import { LENGTHS, TONES, lengthOf, toneOf, type TalkLength, type TalkTone } from "../lib/talkTones";
-import { PERSONA_MAX, suggestedPersona } from "../lib/ai";
+import { AI_LENGTHS, PERSONA_MAX, aiLengthOf, suggestedPersona, type AiLength } from "../lib/ai";
 import {
   activeTopics, archivedTopics, cleanTopicName, describeUsage, findTopic, removeTopic, renameTopic, resolveTopic, topicUsage
 } from "../lib/topics";
@@ -455,6 +455,11 @@ function RivalPersonalities() {
         trash talk, and chat with you (💬 on the Rivals page). Replies come from Claude: your messages and race stats
         (never their levels) are sent to Anthropic to write them. Limited to a daily number of AI replies.
       </p>
+      <label className="field" style={{ maxWidth: 320, marginBottom: 12 }}>AI reply length (chat and comebacks)
+        <select value={aiLengthOf(data)} onChange={(e) => update((d) => { d.settings.aiLength = e.target.value as AiLength; })}>
+          {AI_LENGTHS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+        </select>
+      </label>
       {RIVAL_IDS.map((id) => {
         const p = data.settings.personas?.[id] ?? { ai: false, description: "" };
         const suggestion = suggestedPersona(personName(data, id));
