@@ -76,8 +76,24 @@ interface Body {
   factsById?: Record<string, string>;
   history?: ChatTurn[];
   message?: string;
+  /** Chat only: a picture you sent (e.g. a screenshot of a question), as base64. */
+  image?: { media_type?: string; data?: string };
   /** How long chat replies and comebacks should be (Settings → AI reply length). Missing = short. */
   length?: "short" | "medium" | "long";
+}
+
+/** Picture types the AI can read. */
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+/** Largest picture accepted, as base64 text (about 5 MB of picture: the API's limit). */
+const IMAGE_MAX_BASE64 = 6_900_000;
+
+/** Checks a sent picture: null = none sent, "bad" = wrong type, too big or not base64. */
+function cleanImage(image: Body["image"]): { media_type: (typeof IMAGE_TYPES)[number]; data: string } | null | "bad" {
+  if (!image) return null;
+  const type = IMAGE_TYPES.find((t) => t === image.media_type);
+  const data = typeof image.data === "string" ? image.data : "";
+  if (!type || !data || data.length > IMAGE_MAX_BASE64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return "bad";
+  return { media_type: type, data };
 }
 
 /** The reply length the student chose (anything unknown = short). */
@@ -145,6 +161,7 @@ How to behave:
 - Only use the race facts you are given. Never invent numbers. You don't know anyone's hidden level and must not guess one.
 - If the student seems genuinely stressed, sad or unwell, drop the trash talk: be kind, encourage rest, and suggest talking to a friend or their university's student wellbeing service if it sounds serious.
 - Be punchy: short sentences, no long build-ups, no repeating the question. Follow the length you are asked for.
+- If the student sends a picture (often a screenshot or photo of a question or their working), read it carefully and answer about what it shows. If it's unreadable, say so.
 - Write plain text: no markdown headings, no bullet lists unless explaining steps.`;
 }
 
@@ -173,6 +190,9 @@ Deno.serve(async (req) => {
     return reply(req, 400, { error: "bad_request" });
   }
   if (!["chat", "comeback", "daily"].includes(body.kind)) return reply(req, 400, { error: "bad_request" });
+  // A picture (chat only) is checked before any credit is used.
+  const image = body.kind === "chat" ? cleanImage(body.image) : null;
+  if (image === "bad") return reply(req, 400, { error: "bad_image" });
 
   // 2. Today's allowance (counted in the database, can't be changed from the app).
   const { data: used, error: usageError } = await supabase.rpc("use_ai_credit");
@@ -254,9 +274,10 @@ ${facts}`;
         content: clip(t.text, 2000)
       }));
       while (history.length && history[0].role !== "user") history.shift();
+      const question = `${clip(body.message, 800) || "(No text: look at the picture.)"}\n\n(Reply in character: ${CHAT_LENGTH[lengthOf(body)]})`;
       messages = [...history, {
         role: "user",
-        content: `${clip(body.message, 800)}\n\n(Reply in character: ${CHAT_LENGTH[lengthOf(body)]})`
+        content: image ? [{ type: "image", source: { type: "base64", ...image } }, { type: "text", text: question }] : question
       }];
       effort = "medium";
       maxTokens = lengthOf(body) === "long" ? 6000 : 4000;

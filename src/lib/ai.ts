@@ -146,14 +146,45 @@ export function aiLengthOf(data: AppData): AiLength {
 
 const common = (data: AppData) => ({ studentName: personName(data, "you"), studying: studyingNow(data) });
 
-/** Ask a rival something in chat (they reply in character). */
+/** A picture for the rival to look at: base64 data without the "data:..." prefix. */
+export interface AiPicture {
+  mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+  data: string;
+}
+
+/** Longest side of a picture sent to the AI (bigger ones are shrunk first: faster and cheaper). */
+const PICTURE_MAX_SIDE = 1568;
+
+/**
+ * Shrinks a picture (photo or screenshot) and turns it into an AiPicture.
+ * Also returns a small preview URL for the chat.
+ */
+export async function prepareAiPicture(file: Blob): Promise<{ picture: AiPicture; preview: string }> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, PICTURE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff"; // transparent screenshots get a white background (JPEG has no transparency)
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const preview = canvas.toDataURL("image/jpeg", 0.85);
+  return { picture: { mediaType: "image/jpeg", data: preview.slice(preview.indexOf(",") + 1) }, preview };
+}
+
+/** Ask a rival something in chat (they reply in character), optionally with a picture. */
 export async function askRival(
   data: AppData,
   id: RivalId,
   message: string,
-  history: { role: "user" | "assistant"; text: string }[]
+  history: { role: "user" | "assistant"; text: string }[],
+  picture?: AiPicture
 ): Promise<AiResult> {
-  const r = await invoke({ kind: "chat", ...common(data), persona: persona(data, id), facts: raceFacts(data, id), history, message, length: aiLengthOf(data) });
+  const r = await invoke({
+    kind: "chat", ...common(data), persona: persona(data, id), facts: raceFacts(data, id), history, message, length: aiLengthOf(data),
+    ...(picture ? { image: { media_type: picture.mediaType, data: picture.data } } : {})
+  });
   if (!r.ok) return r;
   return { ok: true, text: String(r.data.text ?? ""), remaining: r.data.remaining as number | undefined };
 }

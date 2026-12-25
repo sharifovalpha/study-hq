@@ -200,6 +200,11 @@ export interface ChatMessage {
   role: "user" | "assistant";
   text: string;
   date: string;
+  /**
+   * Set when you sent a picture with this message. The picture itself is NOT
+   * saved (only shown while the chat is open); later the message shows "📷 picture".
+   */
+  pictureKey?: string;
 }
 
 export interface AppData {
