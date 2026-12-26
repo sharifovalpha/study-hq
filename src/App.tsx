@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Icon } from "./components/ui";
 import TalkPopup from "./components/TalkPopup";
 import TimerBadge from "./components/TimerBadge";
@@ -16,6 +16,9 @@ import PlayerCard from "./views/PlayerCard";
 import Rivals from "./views/Rivals";
 import Settings from "./views/Settings";
 
+// The Lab (and its 3D library) is only downloaded when you open it.
+const Lab = lazy(() => import("./views/Lab"));
+
 const PAGES = [
   { id: "home", label: "Home", view: Home },
   { id: "library", label: "Library", view: Library },
@@ -24,6 +27,7 @@ const PAGES = [
   { id: "stats", label: "Stats", view: Stats },
   { id: "card", label: "Card", view: PlayerCard },
   { id: "rivals", label: "Rivals", view: Rivals },
+  { id: "lab", label: "Lab", view: Lab },
   { id: "settings", label: "Settings", view: Settings }
 ] as const;
 
@@ -86,7 +90,9 @@ export default function App() {
         </div>
       </nav>
       <main>
-        <View go={go} />
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <View go={go} />
+        </Suspense>
       </main>
       {/* A rival's trash talk when you open the app (switch off in Settings). */}
       {rivalsOn(data) && <TalkPopup onOpenRivals={() => go("rivals")} />}

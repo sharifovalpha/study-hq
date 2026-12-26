@@ -85,6 +85,7 @@ const ICONS: Record<string, string> = {
   stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   card: "M6 3h12v14l-6 4-6-4z",
   rivals: "M4 20l4-8 4 4 4-10 4 6",
+  lab: "M4 20V4M4 20h16M4 20l7-7M11 13l7-3M11 13v-7",
   settings: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"
 };
 

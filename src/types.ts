@@ -4,6 +4,7 @@
 // Dates are stored as "YYYY-MM-DD" strings so they are easy to compare.
 // ---------------------------------------------------------------------------
 
+import type { Scene } from "./lib/labScene";
 import type { SessionSize } from "./lib/mastery";
 import type { Appearance } from "./lib/appearance";
 import type { TalkLength, TalkTone } from "./lib/talkTones";
@@ -227,6 +228,8 @@ export interface AppData {
   aiChats?: Partial<Record<"r1" | "r2" | "r3" | "r4" | "r5", ChatMessage[]>>;
   /** Your choices for today's plan on Home (ignored once the date has passed). */
   dayPlan?: DayPlanChoices;
+  /** Lab scenes you saved (vectors, planes … in 2D/3D). Missing = none yet. */
+  labScenes?: Scene[];
 }
 
 /** What you decided for today's plan: these always beat the algorithm. */
