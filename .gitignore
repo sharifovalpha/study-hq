@@ -5,3 +5,4 @@ dist
 tsconfig.tsbuildinfo
 optics/.cache_board.npy
 optics/build/
+__pycache__/
