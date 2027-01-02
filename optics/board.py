@@ -221,6 +221,7 @@ class Scene:
 
     def clear(self, t, keep=()):
         """Eraser wipe at scene time t (items in keep survive)."""
+        self.clears = getattr(self, 'clears', []) + [t]
         for it in self.items:
             if it not in keep: it.gone = min(it.gone, t)
 
@@ -242,7 +243,8 @@ class Scene:
             L = Image.new('L', (W, H)); d = ImageDraw.Draw(L)
             col = f(t, d)
             if col is None: continue
-            a = np.asarray(L, np.float32) / 255.
-            if not a.any(): continue
-            a = chalk(a, 0, 0); c += (np.array(COL.get(col, col), np.float32) - c) * a[..., None]
+            bb = L.getbbox()
+            if not bb: continue
+            x0, y0, x1, y1 = bb; a = np.asarray(L.crop(bb), np.float32) / 255.
+            a = chalk(a, x0, y0); sl = c[y0:y1, x0:x1]; sl += (np.array(COL.get(col, col), np.float32) - sl) * a[..., None]
         return c

@@ -4,3 +4,4 @@ dist
 .env.local
 tsconfig.tsbuildinfo
 optics/.cache_board.npy
+optics/build/

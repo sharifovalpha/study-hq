@@ -71,7 +71,7 @@ def lens_rays(xl, y, u, f, h, t0, scale=1., cols=('y', 'p', 'g'), which=(1, 2, 3
             p = extend((xo, yt), (xl - f, y), xl); out += ray([(xo, yt), p, (reach, p[1])], tt, c, arrow_at=0)
         if v < 0:     # virtual image: dashed extensions back
             if r == 1: out.append(b.stroke([(xl, yt), (xi, yi)], col=c, t0=tt + .9, width=3, dash=(12, 10)))
-            if r == 2: pass
+            if r == 2: out.append(b.stroke([(xo, yt), (xi, yi)], col=c, t0=tt + .9, width=3, dash=(12, 10)))
             if r == 3: out.append(b.stroke([(xl, p[1]), (xi, yi)], col=c, t0=tt + .9, width=3, dash=(12, 10)))
     return out, v, hi
 
