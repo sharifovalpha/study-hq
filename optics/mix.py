@@ -47,7 +47,7 @@ T = 0.
 for ci in range(len(scenes.SC)):
     c, sc = scenes.build(ci); v = c.audio(); n = len(v); f = np.zeros(n + 2 * R)
     spans = [(it.t0, min(it.t1, it.gone)) for it in sc.items if it.t1 - it.t0 > .25 and it.t0 < it.gone]
-    f[:n] += chalk_track(n, spans)
+    # chalk scratching removed: it sounded like distracting typing
     for t in getattr(sc, 'clears', []):
         i = int(t * R); f[i:i + len(whoosh)] += whoosh[:len(f) - i]
     for it in sc.items:
