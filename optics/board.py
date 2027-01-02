@@ -222,12 +222,15 @@ class Scene:
     def clear(self, t, keep=()):
         """Eraser wipe at scene time t (items in keep survive)."""
         self.clears = getattr(self, 'clears', []) + [t]
+        for an in getattr(self, 'anims', []):
+            if an not in keep: an.t1 = min(an.t1, t)
         for it in self.items:
             if it not in keep: it.gone = min(it.gone, t)
 
     def frame(self, t, out=None):
         c = BG.copy() if out is None else out
         for it in self.items:
+            if getattr(it, 'hide', 1e9) <= t: continue
             a = it.alpha(t)
             if a is None: continue
             if t > it.gone:
@@ -240,6 +243,8 @@ class Scene:
             sl = c[it.y0:it.y0 + a.shape[0], it.x0:it.x0 + a.shape[1]]
             sl += (it.col - sl) * a[..., None]
         for f in self.dyn:
+            w = getattr(f, 'win', None)
+            if w and not (w()[0] <= t <= w()[1]): continue
             L = Image.new('L', (W, H)); d = ImageDraw.Draw(L)
             col = f(t, d)
             if col is None: continue

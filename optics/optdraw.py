@@ -40,7 +40,7 @@ def focus(x, y, lab, t0, col='y', dy=48):
 
 
 def ray(pts, t0, col='y', dash=None, width=4, speed=700, arrow_at=None):
-    it = [b.stroke(pts, col=col, t0=t0, dash=dash, width=width, speed=speed)]
+    it = [b.stroke(pts, col=col, t0=t0, dash=dash, width=width, speed=speed)]; it[0].pts = [tuple(p) for p in pts]
     if arrow_at is not None:  # small arrowhead in the middle of segment arrow_at
         (x0, y0), (x1, y1) = pts[arrow_at], pts[arrow_at + 1]
         mx, my = (x0 + x1) / 2, (y0 + y1) / 2; a = math.atan2(y1 - y0, x1 - x0)
