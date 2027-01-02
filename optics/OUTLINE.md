@@ -26,3 +26,14 @@ Voice: Nikolay – Confident, Clear and Engaging (3EuKHIEZbSzrHGNmdYsx). About 1
 - The course introduces rays via Huygens wavelets, so Snell's law is derived with Huygens wavefronts.
 - Worked examples to reuse: concave f = 30 cm, u = 55 cm → v = 66 cm, M = −1.2; u = 20 cm → v = −60 cm, M = +3;
   convex rear-view mirror f = −15 cm, car at 9 m → v ≈ −14.7 cm, 1.5 m car → 2.5 cm image.
+
+## From Live Lecture 2 and the FY26 worksheet
+- Objects at infinity: u = ∞ → v = f (parallel beam focuses at F); object at F → image at ∞ (bicycle lamp).
+- Convex mirror: image always virtual, upright, smaller. Make-up mirror example: R = 1.0 m, u = 0.25 m → v = −0.5 m, M = +2.
+- Refractive index n = c/v. Snell's law derived from wavefront geometry (same time t, different distances) — as planned.
+- Parallel block: ray leaves at the same angle, only shifted sideways (45° example, n = 1.5 then 2).
+- Critical angle sin θc = n2/n1; glass ≈ 42°; optical fibres, endoscopes.
+- Curved surfaces: treated qualitatively only (no n1/u + n2/v formula) → chapter 6 becomes a short bridge to lenses.
+- Lensmaker's equation as taught: P = 1/f = (n − 1)(1/R1 − 1/R2 + (n − 1)d/(n R1 R2)); thin lens d ≈ 0. Power in dioptres (f in metres).
+- Converging lens f > 0, diverging f < 0; same 1/f = 1/u + 1/v and M = −v/u.
+- Worksheet adds: two-lens systems (intermediate image = object for lens 2), eye far/near point and spectacle lens, magnifier visual angle with near point 25 cm.
